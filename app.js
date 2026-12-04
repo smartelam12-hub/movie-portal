@@ -386,6 +386,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (pdMatch) {
             return `https://pixeldrain.com/api/file/${pdMatch[1]}`;
         }
+        // LuluStream / LuluVdo watch URL -> /e/ embed URL
+        const luluMatch = u.match(/^https?:\/\/(lulustream\.com|luluvdo\.com|lulu\.st)\/([a-zA-Z0-9_-]+)\/?$/i);
+        if (luluMatch) {
+            return `https://${luluMatch[1]}/e/${luluMatch[2]}`;
+        }
         return u;
     }
 
