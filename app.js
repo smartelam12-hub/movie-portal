@@ -797,10 +797,15 @@ document.addEventListener("DOMContentLoaded", () => {
         // Update player controls bar metadata
         const controlsBar = document.getElementById("player-controls-bar");
         const sourceLabelEl = document.getElementById("player-source-label");
-        const externalLinkBtn = document.getElementById("btn-player-external");
+        const seekRow = document.getElementById("player-seek-row");
+        const btnPlayPause = document.getElementById("btn-player-playpause");
+        const btnMute = document.getElementById("btn-player-mute");
         if (controlsBar) controlsBar.style.display = playerStartOverlay.dataset.canPlay === "true" ? "flex" : "none";
         if (sourceLabelEl) sourceLabelEl.textContent = streamLabel || (isLive ? "Live Stream" : "Online Stream");
-        if (externalLinkBtn) externalLinkBtn.href = rawPastedStream || streamSrc || "#";
+        const isVideoTag = isMagnet === "true" || isHls === "true" || (isYouTube === "false" && isEmbed === "false");
+        if (seekRow) seekRow.style.display = isVideoTag ? "flex" : "none";
+        if (btnPlayPause) btnPlayPause.style.display = isVideoTag ? "inline-flex" : "none";
+        if (btnMute) btnMute.style.display = isVideoTag ? "inline-flex" : "none";
 
         // Auto-open streaming player when poster is clicked or when it's a live/online stream
         if ((options.autoPlayStream || hideDownloads || isLive || rawPastedStream) && playerStartOverlay.dataset.canPlay === "true") {
@@ -1038,6 +1043,65 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    // Custom Video Controller Bar (Play/Pause, Mute, Seek, Fullscreen)
+    const btnPlayerPlayPause = document.getElementById("btn-player-playpause");
+    const btnPlayerMute = document.getElementById("btn-player-mute");
+    const playerSeekBar = document.getElementById("player-seek-bar");
+    const playerTimeDisplay = document.getElementById("player-time-display");
+
+    function fmtSec(sec) {
+        if (!isFinite(sec) || sec < 0) return "00:00";
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    if (onlineVideo) {
+        onlineVideo.addEventListener("play", () => {
+            if (btnPlayerPlayPause) btnPlayerPlayPause.innerHTML = `<i class="fa-solid fa-pause"></i>`;
+        });
+        onlineVideo.addEventListener("pause", () => {
+            if (btnPlayerPlayPause) btnPlayerPlayPause.innerHTML = `<i class="fa-solid fa-play"></i>`;
+        });
+        onlineVideo.addEventListener("volumechange", () => {
+            if (btnPlayerMute) {
+                btnPlayerMute.innerHTML = onlineVideo.muted || onlineVideo.volume === 0
+                    ? `<i class="fa-solid fa-volume-xmark"></i>`
+                    : `<i class="fa-solid fa-volume-high"></i>`;
+            }
+        });
+        onlineVideo.addEventListener("timeupdate", () => {
+            if (playerSeekBar && isFinite(onlineVideo.duration) && onlineVideo.duration > 0) {
+                playerSeekBar.value = String((onlineVideo.currentTime / onlineVideo.duration) * 100);
+            }
+            if (playerTimeDisplay) {
+                const dur = isFinite(onlineVideo.duration) ? fmtSec(onlineVideo.duration) : "LIVE";
+                playerTimeDisplay.textContent = `${fmtSec(onlineVideo.currentTime)} / ${dur}`;
+            }
+        });
+    }
+
+    if (btnPlayerPlayPause && onlineVideo) {
+        btnPlayerPlayPause.addEventListener("click", () => {
+            if (onlineVideo.paused) onlineVideo.play().catch(() => {});
+            else onlineVideo.pause();
+        });
+    }
+
+    if (btnPlayerMute && onlineVideo) {
+        btnPlayerMute.addEventListener("click", () => {
+            onlineVideo.muted = !onlineVideo.muted;
+        });
+    }
+
+    if (playerSeekBar && onlineVideo) {
+        playerSeekBar.addEventListener("input", () => {
+            if (isFinite(onlineVideo.duration) && onlineVideo.duration > 0) {
+                onlineVideo.currentTime = (parseFloat(playerSeekBar.value) / 100) * onlineVideo.duration;
+            }
+        });
+    }
+
     // Fullscreen controller button
     const btnPlayerFullscreen = document.getElementById("btn-player-fullscreen");
     if (btnPlayerFullscreen) {
@@ -1093,10 +1157,16 @@ document.addEventListener("DOMContentLoaded", () => {
             setTimeout(() => {
                 playerSpinner.style.display = "none";
                 if (onlineIframe) {
+                    if (playerStartOverlay.dataset.isEmbed === "true") {
+                        // Block popups and top-level redirects from third-party embeds
+                        onlineIframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation allow-forms");
+                    } else {
+                        onlineIframe.removeAttribute("sandbox");
+                    }
                     onlineIframe.src = streamSrc;
                     onlineIframe.style.display = "block";
                 }
-            }, 600);
+            }, 300);
         } else if (playerStartOverlay.dataset.isHls === "true") {
             if (playerStatusText) playerStatusText.textContent = "Connecting to HLS live stream...";
             if (typeof Hls !== "undefined" && Hls.isSupported()) {
