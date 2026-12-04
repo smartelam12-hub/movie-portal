@@ -238,7 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // Map quality tag to badge style
             const isLive = Boolean(movie.is_live || movie.isLive || (movie.type && movie.type.toUpperCase() === "LIVE"));
             const streamLink = (movie.stream_url || movie.streamUrl || "").trim();
-            const hasPlayableStream = Boolean(streamLink || isLive);
+            const hasPlayableStream = Boolean(isLive && streamLink);
 
             let badgeClass = "badge-uhd-card";
             if (isLive) badgeClass = "badge-live-card";
@@ -789,9 +789,9 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        // Show Watch Stream tab ONLY when a stream link or Live Stream is uploaded;
-        // otherwise hide Watch Stream and show only Downloads.
-        const hasUploadedStream = Boolean(rawPastedStream || isLive);
+        // Show Watch Stream tab ONLY when Live Stream Mode is ON (is_live === true);
+        // when Live Stream is OFF, hide Watch Stream and show only Downloads.
+        const hasUploadedStream = Boolean(isLive);
         const hasDownloads = isSeries
             ? (movie.episodes && movie.episodes.some(ep => ep.downloads && ep.downloads.length > 0))
             : (movie.downloads && movie.downloads.length > 0);
