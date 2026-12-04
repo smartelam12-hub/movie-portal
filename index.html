@@ -249,7 +249,7 @@
 
                     <!-- Modal Tabs -->
                     <div class="modal-tabs">
-                        <button class="modal-tab active" data-tab="downloads"><i class="fa-solid fa-download"></i> Downloads</button>
+                        <button class="modal-tab active" id="tab-btn-downloads" data-tab="downloads"><i class="fa-solid fa-download"></i> Downloads</button>
                         <button class="modal-tab" id="tab-btn-watch-online" data-tab="watch-online"><i class="fa-solid fa-circle-play"></i> Watch Stream</button>
                     </div>
 
@@ -288,7 +288,7 @@
 
                     <!-- Watch Online Section -->
                     <div class="tab-content" id="tab-watch-online">
-                        <div class="video-player-container" style="position: relative;">
+                        <div class="video-player-container" id="video-player-container" style="position: relative;">
                             <div class="player-overlay" id="player-start-overlay" style="cursor: pointer;">
                                 <i class="fa-solid fa-circle-play"></i>
                                 <span>Play Stream</span>
@@ -297,10 +297,17 @@
                                 <div class="spinner"></div>
                                 <span id="player-status-text">Analyzing stream source...</span>
                             </div>
-                            <video id="online-video" width="100%" controls style="display:none; max-height: 450px; border-radius: 8px;">
+                            <video id="online-video" width="100%" controls playsinline preload="auto" style="display:none; max-height: 450px; border-radius: 12px; background: #000;">
                                 Your browser does not support HTML5 video.
                             </video>
-                            <iframe id="online-iframe" width="100%" height="360" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="display:none; border-radius: 8px;"></iframe>
+                            <iframe id="online-iframe" width="100%" height="380" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share" allowfullscreen webkitallowfullscreen mozallowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="display:none; border-radius: 12px; background: #000;"></iframe>
+                        </div>
+                        <div id="player-controls-bar" style="display:none; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); border-radius:12px;">
+                            <span id="player-source-label" style="font-size:0.78rem; color:#9aa7c0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Streaming</span>
+                            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                                <a id="btn-player-external" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border-radius:8px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16); color:#f5f8ff; font-size:0.76rem; font-weight:600; text-decoration:none;"><i class="fa-solid fa-up-right-from-square"></i> Open Link</a>
+                                <button type="button" id="btn-player-fullscreen" style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:8px; background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.4); color:#38bdf8; font-size:0.78rem; font-weight:700; cursor:pointer; font-family:inherit;"><i class="fa-solid fa-expand"></i> Fullscreen</button>
+                            </div>
                         </div>
                     </div>
             </div>
