@@ -458,6 +458,19 @@
                         <input type="text" class="em-inp" id="em-banner">
                     </div>
                 </div>
+                <div class="em-row">
+                    <div class="em-field">
+                        <label class="em-lbl">Live Stream Mode</label>
+                        <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.28);border-radius:10px;cursor:pointer;font-size:0.84rem;color:#fff;">
+                            <input type="checkbox" id="em-is-live" style="width:16px;height:16px;accent-color:#f43f5e;">
+                            <span><strong>Live Stream ON</strong> (Auto-play when poster clicked)</span>
+                        </label>
+                    </div>
+                    <div class="em-field">
+                        <label class="em-lbl">Streaming Video Link (.m3u8, .mp4, YouTube, Embed)</label>
+                        <input type="url" class="em-inp" id="em-stream-url" placeholder="https://.../stream.m3u8">
+                    </div>
+                </div>
                 <div class="em-field">
                     <label class="em-lbl">Trailer URL / YouTube ID</label>
                     <input type="text" class="em-inp" id="em-trailer">
@@ -498,6 +511,8 @@
     </div>
 
     <!-- Management Dashboard Logic -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase_sync.js?v=1"></script>
     <script src="github_sync.js?v=11"></script>
     <script>
         function showNotification(title, message, isSuccess = true) {
@@ -613,6 +628,9 @@
                 const catBadge = movie.category === 'series' 
                     ? `<span style="font-size: 0.6rem; font-weight: 800; text-transform: uppercase; color: #ffb300; background: rgba(255, 179, 0, 0.12); border: 1px solid rgba(255, 179, 0, 0.25); padding: 1px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px; margin-top: 4px;"><i class="fa-solid fa-rectangle-list"></i> Series (${movie.episodes ? movie.episodes.length : 0} Ep)</span>`
                     : `<span style="font-size: 0.6rem; font-weight: 800; text-transform: uppercase; color: var(--accent-cyan); background: rgba(0, 240, 255, 0.1); border: 1px solid rgba(0, 240, 255, 0.2); padding: 1px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px; margin-top: 4px;"><i class="fa-solid fa-film"></i> Movie</span>`;
+                const liveBadge = (movie.is_live || movie.isLive)
+                    ? `<span style="font-size: 0.6rem; font-weight: 800; text-transform: uppercase; color: #fff; background: #f43f5e; padding: 1px 7px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; margin-left: 4px;"><i class="fa-solid fa-tower-broadcast"></i> LIVE</span>`
+                    : '';
 
                 tr.innerHTML = `
                     <td>
@@ -621,7 +639,7 @@
                             <div>
                                 <div class="movie-title-cell" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px;">
                                     <span>${movie.title}</span>
-                                    ${catBadge}
+                                    <div style="display:flex;align-items:center;flex-wrap:wrap;">${catBadge}${liveBadge}</div>
                                 </div>
                                 <div class="movie-year-cell" style="margin-top: 2px;">${movie.year}</div>
                             </div>
@@ -654,6 +672,9 @@
                         safeStorage.setItem("movies_db", JSON.stringify(movies));
                         safeStorage.setItem("gh_just_uploaded", Date.now().toString());
                         renderTable();
+                        if (typeof SupabaseSync !== "undefined") {
+                            SupabaseSync.deleteMovie(id).catch(e => console.warn("[SupabaseSync] Delete failed:", e.message));
+                        }
                         autoGitHubPush(); // Sync deletion to cloud
                     }
                 });
@@ -690,6 +711,8 @@
             document.getElementById("em-duration").value = movie.duration || "";
             document.getElementById("em-poster").value = movie.poster || "";
             document.getElementById("em-banner").value = movie.banner || "";
+            document.getElementById("em-is-live").checked = Boolean(movie.is_live ?? movie.isLive);
+            document.getElementById("em-stream-url").value = movie.stream_url || movie.streamUrl || "";
             document.getElementById("em-trailer").value = movie.trailer || "";
             document.getElementById("em-description").value = movie.description || "";
 
@@ -876,6 +899,11 @@
             movies[idx].duration = document.getElementById("em-duration").value.trim();
             movies[idx].poster = poster;
             movies[idx].banner = banner;
+            movies[idx].backdrop = banner;
+            movies[idx].is_live = document.getElementById("em-is-live").checked;
+            movies[idx].isLive = movies[idx].is_live;
+            movies[idx].stream_url = document.getElementById("em-stream-url").value.trim();
+            movies[idx].streamUrl = movies[idx].stream_url;
             movies[idx].trailer = document.getElementById("em-trailer").value.trim();
             movies[idx].description = document.getElementById("em-description").value.trim();
 
@@ -929,12 +957,28 @@
             safeStorage.setItem("gh_just_uploaded", Date.now().toString());
             closeEditModal();
             renderTable();
+            if (typeof SupabaseSync !== "undefined") {
+                SupabaseSync.upsertMovie(movies[idx])
+                    .then(() => showNotification("Supabase Sync", "Release updated in Supabase!", true))
+                    .catch(e => console.warn("[SupabaseSync] Update failed:", e.message));
+            }
             autoGitHubPush(); // Auto-push every edit to cloud
         });
 
-        // Initialize Table — also pull from GitHub so newly uploaded movies appear
+        // Initialize Table — pull from Supabase (or GitHub fallback)
         async function initManagement() {
             renderTable(); // Show local data immediately
+
+            if (typeof SupabaseSync !== "undefined") {
+                try {
+                    const sbMovies = await SupabaseSync.loadMovies();
+                    if (sbMovies && sbMovies.length > 0) {
+                        safeStorage.setItem("movies_db", JSON.stringify(sbMovies));
+                        renderTable();
+                        return;
+                    }
+                } catch (e) { console.warn("[Management] Supabase load failed:", e.message); }
+            }
             
             // Skip cloud overwrite if there was a fresh change within 2 minutes
             const justUploaded = safeStorage.getItem("gh_just_uploaded");
@@ -972,6 +1016,9 @@
                     safeStorage.setItem("movies_db", JSON.stringify([]));
                     safeStorage.setItem("gh_just_uploaded", Date.now().toString());
                     renderTable();
+                    if (typeof SupabaseSync !== "undefined") {
+                        SupabaseSync.clearAllMovies().catch(e => console.warn("[SupabaseSync] Clear failed:", e.message));
+                    }
                     autoGitHubPush(); // Sync wiping to GitHub
                     showNotification("Catalog Reset", "Catalog database wiped successfully. Refresh the homepage to see changes.", true);
                 }

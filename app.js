@@ -173,6 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let searchQuery = "";
     let activeSort = "latest";
     let torrentClient = null;
+    let hlsPlayer = null;
     let activeMovie = null;
         // -------------------------------------------------------------
     // RENDER CATALOG GRID
@@ -194,8 +195,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 movie.languages.some(lang => lang.toLowerCase() === activeLanguage.toLowerCase());
 
             // Quality Format Match
+            const isMovieLive = Boolean(movie.is_live || movie.isLive || (movie.type && movie.type.toUpperCase() === "LIVE"));
             const matchesQual = activeQuality === "all" || 
-                movie.type.toLowerCase() === activeQuality.toLowerCase();
+                (activeQuality === "LIVE" ? isMovieLive : (movie.type || "").toLowerCase() === activeQuality.toLowerCase());
 
             return matchesSearch && matchesLang && matchesQual;
         });
@@ -234,8 +236,13 @@ document.addEventListener("DOMContentLoaded", () => {
             card.setAttribute("data-id", movie.id);
 
             // Map quality tag to badge style
+            const isLive = Boolean(movie.is_live || movie.isLive || (movie.type && movie.type.toUpperCase() === "LIVE"));
+            const streamLink = (movie.stream_url || movie.streamUrl || "").trim();
+            const hasPlayableStream = Boolean(streamLink || (movie.trailer && movie.trailer.trim()) || (movie.downloads && movie.downloads.some(d => d.directLink || d.link)));
+
             let badgeClass = "badge-uhd-card";
-            if (movie.type === "WEB-HD") badgeClass = "badge-web-card";
+            if (isLive) badgeClass = "badge-live-card";
+            else if (movie.type === "WEB-HD") badgeClass = "badge-web-card";
             else if (movie.type === "PreDVD") badgeClass = "badge-predvd-card";
             else if (movie.type === "HDTS") badgeClass = "badge-hdts-card";
 
@@ -248,26 +255,27 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="movie-poster-box">
                     ${posterHtml}
                     <div class="card-badges">
-                        <span class="card-badge ${badgeClass}">${movie.type}</span>
+                        <span class="card-badge ${badgeClass}">${isLive ? '<span class="live-pulse-dot"></span> LIVE' : movie.type}</span>
                     </div>
+                    ${hasPlayableStream ? `<div class="poster-stream-cta"><i class="fa-solid ${isLive ? 'fa-tower-broadcast' : 'fa-circle-play'}"></i> ${isLive ? 'Watch Live Stream' : 'Watch Stream'}</div>` : ''}
                     <div class="movie-card-overlay">
                         <span class="overlay-rating"><i class="fa-solid fa-star"></i> ${movie.rating}</span>
                         <div class="overlay-genres">${movie.genre}</div>
                         <p class="overlay-synopsis">${movie.description}</p>
-                        <button class="overlay-details-btn"><i class="fa-solid fa-circle-info"></i> More Details</button>
+                        <button class="overlay-details-btn"><i class="fa-solid ${hasPlayableStream ? 'fa-play' : 'fa-circle-info'}"></i> ${hasPlayableStream ? (isLive ? 'Watch Live' : 'Play Stream') : 'More Details'}</button>
                     </div>
                 </div>
                 <div class="movie-card-info">
                     <h3 class="movie-card-title">${movie.title} (${movie.year})</h3>
                     <div class="movie-card-meta">
                         <span class="card-meta-lang">${movie.languages.join(" + ")}</span>
-                        <span>${(movie.downloads && movie.downloads[0]) ? movie.downloads[0].resolution : (movie.episodes && movie.episodes.length ? movie.episodes.length + ' Episodes' : 'HD')}</span>
+                        <span>${isLive ? 'LIVE STREAM' : ((movie.downloads && movie.downloads[0]) ? movie.downloads[0].resolution : (movie.episodes && movie.episodes.length ? movie.episodes.length + ' Episodes' : 'HD'))}</span>
                     </div>
                 </div>
             `;
 
-            // Open Detail Modal
-            card.addEventListener("click", () => openMovieDetails(movie));
+            // Open Detail Modal & auto-play stream when poster/card is clicked
+            card.addEventListener("click", () => openMovieDetails(movie, { autoPlayStream: true }));
 
             movieGrid.appendChild(card);
         });
@@ -359,27 +367,69 @@ document.addEventListener("DOMContentLoaded", () => {
         return match ? match[1] : null;
     }
 
-    function openMovieDetails(movie) {
+    function isDirectVideoUrl(url) {
+        if (!url) return false;
+        const clean = url.split("?")[0].toLowerCase();
+        return /\.(mp4|webm|ogg|mov|mkv|avi)$/i.test(clean);
+    }
+
+    function isHlsUrl(url) {
+        if (!url) return false;
+        return url.split("?")[0].toLowerCase().endsWith(".m3u8") || url.toLowerCase().includes(".m3u8?");
+    }
+
+    function openMovieDetails(movie, options = {}) {
         activeMovie = movie;
-        // Reset player & cleanup WebTorrent active processes
+        // Reset player & cleanup WebTorrent / HLS active processes
         cleanupPlayer();
         onlineVideo.style.display = "none";
         if (onlineIframe) onlineIframe.style.display = "none";
         playerSpinner.style.display = "none";
         playerStartOverlay.style.display = "flex";
 
+        const isLive = Boolean(movie.is_live || movie.isLive || (movie.type && movie.type.toUpperCase() === "LIVE"));
+        const watchTabBtn = document.getElementById("tab-btn-watch-online") || document.querySelector('.modal-tab[data-tab="watch-online"]');
+        if (watchTabBtn) {
+            watchTabBtn.innerHTML = isLive
+                ? `<span class="live-pulse-dot" style="background:#f43f5e;margin-right:4px;"></span> Watch Live`
+                : `<i class="fa-solid fa-circle-play"></i> Watch Stream`;
+        }
+
         let streamSrc = "";
         let streamLabel = "";
         let isMagnet = "false";
         let isYouTube = "false";
+        let isHls = "false";
+        let isEmbed = "false";
         let youtubeId = "";
 
         const isSeries = movie.category === "series";
 
-        // For Movies: resolve trailer / direct / magnet stream
+        // For Movies: resolve admin-pasted stream_url first, then trailer / direct / magnet stream
         if (!isSeries) {
-            // 1. Prioritize Trailer
-            if (movie.trailer && movie.trailer.trim()) {
+            const pastedStream = (movie.stream_url || movie.streamUrl || "").trim();
+            if (pastedStream) {
+                const ytId = getYouTubeId(pastedStream);
+                if (ytId) {
+                    isYouTube = "true";
+                    youtubeId = ytId;
+                    streamSrc = `https://www.youtube.com/embed/${ytId}?autoplay=1`;
+                    streamLabel = isLive ? "Live Stream (YouTube)" : "Stream (YouTube)";
+                } else if (isHlsUrl(pastedStream)) {
+                    isHls = "true";
+                    streamSrc = pastedStream;
+                    streamLabel = isLive ? "HLS Live Stream (.m3u8)" : "HLS Stream (.m3u8)";
+                } else if (isDirectVideoUrl(pastedStream)) {
+                    streamSrc = pastedStream;
+                    streamLabel = isLive ? "Live Video Stream" : "Direct Video Stream";
+                } else {
+                    isEmbed = "true";
+                    streamSrc = pastedStream;
+                    streamLabel = isLive ? "Live Stream Player" : "Embedded Stream";
+                }
+            }
+            // 1. Fall back to Trailer
+            if (!streamSrc && movie.trailer && movie.trailer.trim()) {
                 const t = movie.trailer.trim();
                 const ytId = getYouTubeId(t);
                 if (ytId) {
@@ -387,6 +437,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     youtubeId = ytId;
                     streamSrc = `https://www.youtube.com/embed/${ytId}?autoplay=1`;
                     streamLabel = "Official Trailer (YouTube)";
+                } else if (isHlsUrl(t)) {
+                    isHls = "true";
+                    streamSrc = t;
+                    streamLabel = "HLS Stream";
                 } else if (t.includes("http") || t.includes(".mp4") || t.includes(".webm") || t.includes(".mkv")) {
                     streamSrc = t;
                     streamLabel = "Official Trailer";
@@ -406,6 +460,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
                 if (best) {
                     streamSrc = best.directLink.trim();
+                    if (isHlsUrl(streamSrc)) isHls = "true";
                     streamLabel = `Direct Movie Stream (${best.resolution || "HD"})`;
                 }
             }
@@ -421,17 +476,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
             playerStartOverlay.dataset.isMagnet = isMagnet;
             playerStartOverlay.dataset.isYouTube = isYouTube;
+            playerStartOverlay.dataset.isHls = isHls;
+            playerStartOverlay.dataset.isEmbed = isEmbed;
             playerStartOverlay.dataset.youtubeId = youtubeId;
             playerStartOverlay.dataset.streamSrc = streamSrc;
 
             if (streamSrc) {
                 playerStartOverlay.dataset.canPlay = "true";
                 playerStartOverlay.innerHTML = `
-                    <i class="fa-solid fa-circle-play" style="font-size: 3rem; color: var(--accent-cyan);"></i>
-                    <span style="font-size: 1.1rem; font-weight: 600; color: #fff; margin-top: 10px;">Play Trailer</span>
-                    <small style="font-size:0.75rem;color:rgba(255,255,255,.5);margin-top:4px;">${streamLabel}</small>
+                    <i class="fa-solid ${isLive ? 'fa-tower-broadcast' : 'fa-circle-play'}" style="font-size: 3rem; color: ${isLive ? '#f43f5e' : 'var(--accent-cyan)'};"></i>
+                    <span style="font-size: 1.1rem; font-weight: 600; color: #fff; margin-top: 10px;">${isLive ? 'Watch Live Stream' : 'Play Stream'}</span>
+                    <small style="font-size:0.75rem;color:rgba(255,255,255,.55);margin-top:4px;">${streamLabel}</small>
                 `;
-                if (isMagnet === "false" && isYouTube === "false") {
+                if (isMagnet === "false" && isYouTube === "false" && isHls === "false" && isEmbed === "false") {
                     onlineVideo.innerHTML = `<source src="${streamSrc}" type="video/mp4">Your browser does not support HTML5 video.`;
                     onlineVideo.load();
                 } else {
@@ -441,8 +498,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 playerStartOverlay.dataset.canPlay = "false";
                 playerStartOverlay.innerHTML = `
                     <i class="fa-solid fa-circle-exclamation" style="font-size: 2.5rem; color:#f59e0b;"></i>
-                    <span style="font-size:0.9rem; margin-top: 8px;">No trailer/stream source available</span>
-                    <small style="font-size:0.7rem;color:rgba(255,255,255,.4);margin-top:4px;">Provide a Trailer Link or Download Link to play</small>
+                    <span style="font-size:0.9rem; margin-top: 8px;">No stream source available</span>
+                    <small style="font-size:0.7rem;color:rgba(255,255,255,.4);margin-top:4px;">Paste a Streaming Link or Download Link in Admin Upload</small>
                 `;
             }
         } 
@@ -702,15 +759,31 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        // Select "Downloads" tab by default
-        document.querySelector('.modal-tab[data-tab="downloads"]').click();
-
-        // Show Modal
-        movieDetailsModal.classList.add("show");
-        document.body.style.overflow = "hidden"; // Disable background scrolling
+        // Auto-open streaming player when poster is clicked and a stream is available
+        if (options.autoPlayStream && playerStartOverlay.dataset.canPlay === "true") {
+            const watchTab = document.querySelector('.modal-tab[data-tab="watch-online"]');
+            if (watchTab) watchTab.click();
+            movieDetailsModal.classList.add("show");
+            document.body.style.overflow = "hidden";
+            setTimeout(() => {
+                if (playerStartOverlay.dataset.canPlay === "true") {
+                    playerStartOverlay.click();
+                }
+            }, 120);
+        } else {
+            // Select "Downloads" tab by default
+            document.querySelector('.modal-tab[data-tab="downloads"]').click();
+            // Show Modal
+            movieDetailsModal.classList.add("show");
+            document.body.style.overflow = "hidden"; // Disable background scrolling
+        }
     }
 
     function cleanupPlayer() {
+        if (hlsPlayer) {
+            try { hlsPlayer.destroy(); } catch(e){}
+            hlsPlayer = null;
+        }
         if (onlineVideo) {
             try {
                 onlineVideo.pause();
@@ -954,16 +1027,43 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 startTorrentStream(streamSrc);
             }
-        } else if (playerStartOverlay.dataset.isYouTube === "true") {
+        } else if (playerStartOverlay.dataset.isYouTube === "true" || playerStartOverlay.dataset.isEmbed === "true") {
 
-            if (playerStatusText) playerStatusText.textContent = "Loading YouTube trailer embed...";
+            if (playerStatusText) playerStatusText.textContent = "Loading live stream player...";
             setTimeout(() => {
                 playerSpinner.style.display = "none";
                 if (onlineIframe) {
                     onlineIframe.src = streamSrc;
                     onlineIframe.style.display = "block";
                 }
-            }, 800);
+            }, 600);
+        } else if (playerStartOverlay.dataset.isHls === "true") {
+            if (playerStatusText) playerStatusText.textContent = "Connecting to HLS live stream...";
+            if (typeof Hls !== "undefined" && Hls.isSupported()) {
+                if (hlsPlayer) { try { hlsPlayer.destroy(); } catch(e){} }
+                hlsPlayer = new Hls();
+                hlsPlayer.loadSource(streamSrc);
+                hlsPlayer.attachMedia(onlineVideo);
+                hlsPlayer.on(Hls.Events.MANIFEST_PARSED, () => {
+                    playerSpinner.style.display = "none";
+                    onlineVideo.style.display = "block";
+                    onlineVideo.play().catch(() => showToast("Playback ready — press play."));
+                });
+                hlsPlayer.on(Hls.Events.ERROR, (_ev, data) => {
+                    if (data.fatal) {
+                        playerSpinner.style.display = "none";
+                        showToast("Stream unavailable or blocked by CORS.");
+                    }
+                });
+            } else if (onlineVideo.canPlayType("application/vnd.apple.mpegurl")) {
+                onlineVideo.src = streamSrc;
+                playerSpinner.style.display = "none";
+                onlineVideo.style.display = "block";
+                onlineVideo.play().catch(() => showToast("Playback ready — press play."));
+            } else {
+                playerSpinner.style.display = "none";
+                showToast("HLS playback is not supported in this browser.");
+            }
         } else {
             if (playerStatusText) playerStatusText.textContent = "Connecting to direct streaming source...";
             setTimeout(() => {
@@ -1540,7 +1640,46 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // Run immediately — works for every visitor without any login
-    loadFromGitHub();
+    // -------------------------------------------------------------
+    // SUPABASE CLOUD SYNC — auto-load & realtime for ALL visitors
+    // -------------------------------------------------------------
+    async function loadFromSupabase() {
+        if (typeof SupabaseSync === "undefined") return false;
+        try {
+            const sbMovies = await SupabaseSync.loadMovies();
+            if (sbMovies && sbMovies.length > 0) {
+                safeStorage.setItem("movies_db", JSON.stringify(sbMovies));
+                movies.length = 0;
+                movies.push(...sbMovies);
+                renderCatalog();
+                console.log("[Supabase] Catalog loaded — " + sbMovies.length + " releases.");
+                return true;
+            }
+        } catch (e) {
+            console.warn("[Supabase] Could not load catalog:", e.message);
+        }
+        return false;
+    }
+
+    function subscribeSupabaseRealtime() {
+        if (typeof SupabaseSync === "undefined") return;
+        const sb = SupabaseSync.getClient();
+        if (!sb) return;
+        try {
+            sb.channel("public:movies")
+                .on("postgres_changes", { event: "*", schema: "public", table: "movies" }, () => {
+                    loadFromSupabase();
+                })
+                .subscribe();
+        } catch (e) {
+            console.warn("[Supabase] Realtime subscription skipped:", e.message);
+        }
+    }
+
+    // Run Supabase load first, fall back to GitHubSync if Supabase has no rows yet
+    loadFromSupabase().then(loaded => {
+        subscribeSupabaseRealtime();
+        if (!loaded) loadFromGitHub();
+    });
 });
 

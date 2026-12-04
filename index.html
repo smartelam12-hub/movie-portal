@@ -136,6 +136,7 @@
                     <span class="filter-label"><i class="fa-solid fa-wand-magic-sparkles"></i> Quality:</span>
                     <div class="filter-tags" id="quality-filters">
                         <button class="filter-tag active" data-qual="all">All Qualities</button>
+                        <button class="filter-tag" data-qual="LIVE"><i class="fa-solid fa-tower-broadcast"></i> Live Stream</button>
                         <button class="filter-tag" data-qual="UHD">4K UHD</button>
                         <button class="filter-tag" data-qual="WEB-HD">WEB-HD</button>
                         <button class="filter-tag" data-qual="PreDVD">PreDVD</button>
@@ -249,7 +250,7 @@
                     <!-- Modal Tabs -->
                     <div class="modal-tabs">
                         <button class="modal-tab active" data-tab="downloads"><i class="fa-solid fa-download"></i> Downloads</button>
-<button class="modal-tab" data-tab="watch-online"><i class="fa-solid fa-circle-play"></i> Watch Trailer</button>
+                        <button class="modal-tab" id="tab-btn-watch-online" data-tab="watch-online"><i class="fa-solid fa-circle-play"></i> Watch Stream</button>
                     </div>
 
                     <!-- Downloads Section -->
@@ -313,9 +314,12 @@
 
 
     <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/webtorrent@1/webtorrent.min.js"></script>
+    <script src="supabase_sync.js?v=1"></script>
     <script src="github_sync.js?v=12"></script>
     <script src="movies.js?v=12"></script>
-    <script src="app.js?v=12"></script>
+    <script src="app.js?v=13"></script>
 </body>
 </html>
