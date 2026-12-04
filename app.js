@@ -238,7 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // Map quality tag to badge style
             const isLive = Boolean(movie.is_live || movie.isLive || (movie.type && movie.type.toUpperCase() === "LIVE"));
             const streamLink = (movie.stream_url || movie.streamUrl || "").trim();
-            const hasPlayableStream = Boolean(streamLink || (movie.trailer && movie.trailer.trim()) || (movie.downloads && movie.downloads.some(d => d.directLink || d.link)));
+            const hasPlayableStream = Boolean(streamLink || isLive);
 
             let badgeClass = "badge-uhd-card";
             if (isLive) badgeClass = "badge-live-card";
@@ -789,13 +789,19 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        // Hide Downloads tab when it's an online/live stream without download links
+        // Show Watch Stream tab ONLY when a stream link or Live Stream is uploaded;
+        // otherwise hide Watch Stream and show only Downloads.
+        const hasUploadedStream = Boolean(rawPastedStream || isLive);
         const hasDownloads = isSeries
             ? (movie.episodes && movie.episodes.some(ep => ep.downloads && ep.downloads.length > 0))
             : (movie.downloads && movie.downloads.length > 0);
-        const hideDownloads = Boolean((isLive || rawPastedStream) && !hasDownloads);
+        const hideDownloads = Boolean(hasUploadedStream && !hasDownloads);
         const tabBtnDownloads = document.getElementById("tab-btn-downloads") || document.querySelector('.modal-tab[data-tab="downloads"]');
         const tabDownloadsPane = document.getElementById("tab-downloads");
+        const tabWatchPane = document.getElementById("tab-watch-online");
+
+        if (watchTabBtn) watchTabBtn.style.display = hasUploadedStream ? "" : "none";
+        if (tabWatchPane && !hasUploadedStream) tabWatchPane.classList.remove("active");
         if (tabBtnDownloads) tabBtnDownloads.style.display = hideDownloads ? "none" : "";
         if (tabDownloadsPane && hideDownloads) tabDownloadsPane.classList.remove("active");
 
@@ -805,15 +811,15 @@ document.addEventListener("DOMContentLoaded", () => {
         const seekRow = document.getElementById("player-seek-row");
         const btnPlayPause = document.getElementById("btn-player-playpause");
         const btnMute = document.getElementById("btn-player-mute");
-        if (controlsBar) controlsBar.style.display = playerStartOverlay.dataset.canPlay === "true" ? "flex" : "none";
+        if (controlsBar) controlsBar.style.display = (hasUploadedStream && playerStartOverlay.dataset.canPlay === "true") ? "flex" : "none";
         if (sourceLabelEl) sourceLabelEl.textContent = streamLabel || (isLive ? "Live Stream" : "Online Stream");
         const isVideoTag = isMagnet === "true" || isHls === "true" || (isYouTube === "false" && isEmbed === "false");
         if (seekRow) seekRow.style.display = isVideoTag ? "flex" : "none";
         if (btnPlayPause) btnPlayPause.style.display = isVideoTag ? "inline-flex" : "none";
         if (btnMute) btnMute.style.display = isVideoTag ? "inline-flex" : "none";
 
-        // Auto-open streaming player when poster is clicked or when it's a live/online stream
-        if ((options.autoPlayStream || hideDownloads || isLive || rawPastedStream) && playerStartOverlay.dataset.canPlay === "true") {
+        // Auto-open streaming player ONLY when a stream link is uploaded
+        if (hasUploadedStream && playerStartOverlay.dataset.canPlay === "true") {
             const watchTab = document.querySelector('.modal-tab[data-tab="watch-online"]');
             if (watchTab) watchTab.click();
             movieDetailsModal.classList.add("show");
