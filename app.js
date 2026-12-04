@@ -1157,12 +1157,8 @@ document.addEventListener("DOMContentLoaded", () => {
             setTimeout(() => {
                 playerSpinner.style.display = "none";
                 if (onlineIframe) {
-                    if (playerStartOverlay.dataset.isEmbed === "true") {
-                        // Block popups and top-level redirects from third-party embeds
-                        onlineIframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation allow-forms");
-                    } else {
-                        onlineIframe.removeAttribute("sandbox");
-                    }
+                    // Do not set sandbox attribute, as hosts like LuluStream block sandboxed iframes
+                    onlineIframe.removeAttribute("sandbox");
                     onlineIframe.src = streamSrc;
                     onlineIframe.style.display = "block";
                 }
