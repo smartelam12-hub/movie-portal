@@ -344,29 +344,31 @@
     <!-- Floating AI Movie Assistant (Bottom-Right) -->
     <div id="ai-agent-root" class="ai-agent-root">
         <div id="ai-agent-panel" class="ai-agent-panel" aria-hidden="true">
+            <div class="ai-panel-handle"></div>
             <div class="ai-agent-header">
                 <div class="ai-agent-title-wrap">
                     <span class="ai-agent-avatar"><img src="siri.gif" alt="Siri AI" class="ai-siri-img"></span>
                     <div>
-                        <h4>Movie Time AI Agent</h4>
-                        <span class="ai-agent-status"><span class="ai-dot"></span> Online • Movie &amp; OTT Lookup</span>
+                        <h4>Ask AI</h4>
                     </div>
                 </div>
                 <button type="button" id="ai-agent-close" class="ai-agent-close" aria-label="Close AI Agent">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <div class="ai-agent-chips">
-                <button type="button" class="ai-chip" data-query="Latest movies">Latest Movies</button>
-                <button type="button" class="ai-chip" data-query="Tamil">Tamil</button>
-                <button type="button" class="ai-chip" data-query="Prime Video">Prime Video</button>
-                <button type="button" class="ai-chip" data-query="MX Player">MX Player</button>
-            </div>
             <div id="ai-agent-messages" class="ai-agent-messages"></div>
-            <form id="ai-agent-form" class="ai-agent-form">
-                <input type="text" id="ai-agent-input" placeholder="Ask movie name, year, language, or OTT..." autocomplete="off" required>
-                <button type="submit" aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button>
-            </form>
+            <div class="ai-agent-chips" id="ai-agent-chips">
+                <button type="button" class="ai-chip" data-query="Latest movies">🎬 Suggest latest movies to watch...</button>
+                <button type="button" class="ai-chip" data-query="Prime Video">📺 What's available on Prime Video...</button>
+                <button type="button" class="ai-chip" data-query="MX Player">▶️ Show MX Player &amp; languages...</button>
+            </div>
+            <div class="ai-input-shell">
+                <form id="ai-agent-form" class="ai-agent-form">
+                    <input type="text" id="ai-agent-input" placeholder="Ask AI" autocomplete="off" required>
+                    <button type="submit" aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button>
+                </form>
+                <div class="ai-disclaimer">AI-generated responses may not always be correct</div>
+            </div>
         </div>
         <button type="button" id="ai-agent-toggle" class="ai-agent-toggle" aria-label="Open Movie AI Agent">
             <img src="siri.gif" alt="Siri AI" class="ai-siri-toggle-img">

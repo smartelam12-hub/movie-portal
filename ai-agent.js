@@ -196,14 +196,14 @@ document.addEventListener("DOMContentLoaded", () => {
             `).join("");
             appendMessage(
                 `Not in our local portal yet, but here is the movie info:${cardsHtml}
-                <div style="margin-top:8px;font-size:0.78rem;color:#9bb0c9;">
-                    Want us to add it? Request it on <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:#00f0ff;">our Telegram channel</a>.
+                <div style="margin-top:8px;font-size:0.78rem;color:#6b6875;">
+                    Want us to add it? Request it on <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:#7c3aed;font-weight:700;">our Telegram channel</a>.
                 </div>`,
                 "bot"
             );
         } else {
             appendMessage(
-                `I couldn't find "<strong>${escapeHtml(query)}</strong>" right now. You can request this movie directly on <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:#00f0ff;">our Telegram channel</a>!`,
+                `I couldn't find "<strong>${escapeHtml(query)}</strong>" right now. You can request this movie directly on <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:#7c3aed;font-weight:700;">our Telegram channel</a>!`,
                 "bot"
             );
         }
@@ -215,9 +215,35 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!greeted) {
             greeted = true;
             appendMessage(
-                `Hi! Ask me for any <strong>movie name</strong>, <strong>language</strong>, or <strong>OTT platform</strong> (e.g. Prime Video, MX Player) and I'll reply with its Name, Year, Available Languages, and OTT Platform.`,
+                `<strong>Welcome to Movie Time!</strong> 👋<br>Ask me about any movie and I'll show its Name, Year, Available Languages, and OTT Platform.`,
                 "bot"
             );
+
+            const catalog = getCatalogMovies();
+            if (catalog.length > 0) {
+                const suggested = [...catalog].sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0))[0];
+                const ott = detectOttPlatform(suggested);
+                const langs = formatLanguages(suggested);
+                const welcomeCard = document.createElement("div");
+                welcomeCard.className = "ai-welcome-feature";
+                welcomeCard.innerHTML = `
+                    <img src="${escapeHtml(suggested.poster || 'logo.jpg')}" alt="${escapeHtml(suggested.title)}" class="ai-welcome-thumb" onerror="this.src='logo.jpg'">
+                    <div style="min-width:0; flex:1;">
+                        <div class="ai-welcome-title">Ask about this</div>
+                        <div class="ai-welcome-sub"><strong>${escapeHtml(suggested.title)}</strong> (${escapeHtml(suggested.year || '—')}) • ${escapeHtml(langs)} • ${escapeHtml(ott)}</div>
+                        <button type="button" class="ai-movie-open-btn" style="margin-top:6px;">
+                            <i class="fa-solid fa-play"></i> View / Watch
+                        </button>
+                    </div>
+                `;
+                welcomeCard.querySelector(".ai-movie-open-btn").addEventListener("click", () => {
+                    if (typeof window.openPortalMovieById === "function") {
+                        window.openPortalMovieById(suggested.id);
+                    }
+                });
+                messagesBox.appendChild(welcomeCard);
+                messagesBox.scrollTop = messagesBox.scrollHeight;
+            }
         }
         input.focus();
     }
