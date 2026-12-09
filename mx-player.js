@@ -23,6 +23,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const placeholder = document.getElementById("mx-player-placeholder");
     const html5Video = document.getElementById("mx-html5-video");
     const embedIframe = document.getElementById("mx-embed-iframe");
+    const platformCard = document.getElementById("mx-platform-card");
+    const platformName = document.getElementById("mx-platform-name");
+    const platformTitle = document.getElementById("mx-platform-title");
+    const platformOpenBtn = document.getElementById("mx-platform-open-btn");
+    const adblockToggle = document.getElementById("mx-adblock-toggle");
 
     const qualitySelect = document.getElementById("mx-quality-select");
     const downloadBtn = document.getElementById("mx-download-btn");
@@ -98,7 +103,27 @@ document.addEventListener("DOMContentLoaded", () => {
         embedIframe.removeAttribute("src");
         embedIframe.style.display = "none";
 
+        if (platformCard) platformCard.classList.remove("visible");
         placeholder.style.display = "none";
+    }
+
+    function applyAdblockShield() {
+        if (!embedIframe) return;
+        if (adblockToggle && adblockToggle.checked) {
+            embedIframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation allow-forms");
+        } else {
+            embedIframe.removeAttribute("sandbox");
+        }
+    }
+
+    if (adblockToggle) {
+        adblockToggle.addEventListener("change", () => {
+            applyAdblockShield();
+            if (embedIframe.style.display === "block" && embedIframe.src) {
+                const current = embedIframe.src;
+                embedIframe.src = current;
+            }
+        });
     }
 
     /**
@@ -154,8 +179,24 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /**
+     * Detect OTT platforms that block cross-origin iframe embedding (X-Frame-Options / DRM)
+     */
+    function detectRestrictedOttPlatform(urlObj) {
+        const host = urlObj.hostname.toLowerCase();
+        const href = urlObj.href.toLowerCase();
+        if (host.includes("mxplayer.in")) return "MX Player";
+        if (host.includes("primevideo.com") || (host.includes("amazon.") && href.includes("/gp/video"))) return "Prime Video";
+        if (host.includes("netflix.com")) return "Netflix";
+        if (host.includes("hotstar.com")) return "Disney+ Hotstar";
+        if (host.includes("jiocinema.com")) return "JioCinema";
+        if (host.includes("zee5.com")) return "ZEE5";
+        if (host.includes("sonyliv.com")) return "SonyLIV";
+        return null;
+    }
+
+    /**
      * Step: Detect Video Format
-     * Returns { format: "HLS M3U8" | "MP4 / WebM" | "Official Embed", isDirectMp4: boolean, playUrl: string }
+     * Returns { format: "HLS M3U8" | "MP4 / WebM" | "Official Embed" | "Official Platform", platformName?: string, isDirectMp4: boolean, playUrl: string }
      */
     function detectVideoFormat(urlObj) {
         const pathname = urlObj.pathname.toLowerCase();
@@ -169,6 +210,16 @@ document.addEventListener("DOMContentLoaded", () => {
             return {
                 format: "MP4 / WebM",
                 isDirectMp4: pathname.endsWith(".mp4"),
+                playUrl: urlObj.href
+            };
+        }
+
+        const ottPlatform = detectRestrictedOttPlatform(urlObj);
+        if (ottPlatform) {
+            return {
+                format: "Official Platform",
+                platformName: ottPlatform,
+                isDirectMp4: false,
                 playUrl: urlObj.href
             };
         }
@@ -265,10 +316,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
             setTraceState(["validate", "detect", "player", "quality", "play", "download"]);
+        } else if (detection.format === "Official Platform") {
+            displayPlayer.textContent = `Player: ${detection.platformName} (External)`;
+            setStaticQualityOption(`Managed by ${detection.platformName}`);
+            if (platformCard) {
+                platformName.textContent = `${detection.platformName} Official Stream`;
+                platformTitle.textContent = titleInput.value.trim() || `Watch on ${detection.platformName}`;
+                platformOpenBtn.href = detection.playUrl;
+                platformOpenBtn.innerHTML = `<i class="fa-solid fa-up-right-from-square"></i> Watch on ${detection.platformName}`;
+                platformCard.classList.add("visible");
+            }
+            setTraceState(["validate", "detect", "player", "play", "download"]);
         } else {
-            // Official Embed -> Embedded Player
+            // Official Embed -> Embedded Player (with AdBlock Shield)
             displayPlayer.textContent = "Player: Embedded Player";
             setStaticQualityOption("Managed by Embedded Player");
+            applyAdblockShield();
             embedIframe.src = detection.playUrl;
             embedIframe.style.display = "block";
             setTraceState(["validate", "detect", "player", "play", "download"]);
@@ -331,6 +394,18 @@ document.addEventListener("DOMContentLoaded", () => {
             poster: "logo.jpg",
             url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
         },
+        mxplayer: {
+            title: "I Know I Love You",
+            year: "2010",
+            poster: "logo.jpg",
+            url: "https://www.mxplayer.in/"
+        },
+        primevideo: {
+            title: "Prime Video Showcase",
+            year: "2026",
+            poster: "logo.jpg",
+            url: "https://www.primevideo.com/"
+        },
         invalid: {
             title: "Invalid URL Test",
             year: "2026",
@@ -351,4 +426,16 @@ document.addEventListener("DOMContentLoaded", () => {
             form.dispatchEvent(new Event("submit", { cancelable: true }));
         });
     });
+
+    // Auto online watch when opened with query parameters (?url=...&title=...&year=...&poster=...)
+    const params = new URLSearchParams(window.location.search);
+    const paramUrl = params.get("url");
+    if (paramUrl) {
+        if (params.get("title")) titleInput.value = params.get("title");
+        if (params.get("year")) yearInput.value = params.get("year");
+        if (params.get("poster")) posterInput.value = params.get("poster");
+        videoUrlInput.value = paramUrl;
+        syncMetadataPreview();
+        form.dispatchEvent(new Event("submit", { cancelable: true }));
+    }
 });

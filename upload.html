@@ -192,6 +192,8 @@
                     <select id="f-category" class="finput" required>
                         <option value="movie" selected>Movie</option>
                         <option value="series">Web Series / TV Show</option>
+                        <option value="mxplayer">MX Player</option>
+                        <option value="primevideo">Prime Video</option>
                     </select>
                 </div>
                 <div class="ffield">
@@ -430,11 +432,20 @@ const episodesListContainer = document.getElementById("episodes-list-container")
 const btnAddEpisode = document.getElementById("btn-add-episode");
 
 categorySelect.addEventListener("change", () => {
-    const isSeries = categorySelect.value === "series";
-    movieDownloadsSection.style.display = isSeries ? "none" : "block";
+    const val = categorySelect.value;
+    const isSeries = val === "series";
+    const isExternalOtt = val === "mxplayer" || val === "primevideo";
+    movieDownloadsSection.style.display = (isSeries || isExternalOtt) ? "none" : "block";
     seriesEpisodesSection.style.display = isSeries ? "block" : "none";
     if (isSeries && episodesListContainer.children.length === 0) {
         addEpisodeRow({}); // Add one default episode
+    }
+    if (isExternalOtt) {
+        streamUrlInput.placeholder = val === "primevideo"
+            ? "Paste Prime Video URL (https://www.primevideo.com/detail/...) or .m3u8/.mp4"
+            : "Paste MX Player URL (https://www.mxplayer.in/...) or .m3u8/.mp4";
+    } else {
+        streamUrlInput.placeholder = "Paste .m3u8 live stream, .mp4/.webm URL, YouTube Live, or embed link...";
     }
 });
 
@@ -579,7 +590,7 @@ if(!lang){document.getElementById('f-lang').classList.add('inv');document.getEle
 if(!quality){document.getElementById('f-quality').classList.add('inv');document.getElementById('e-quality').style.display='block';ok=false;}
 if(!desc){document.getElementById('f-desc').classList.add('inv');document.getElementById('e-desc').style.display='block';ok=false;}
 if(!poster){document.getElementById('e-poster').style.display='block';ok=false;}else{document.getElementById('e-poster').style.display='none';}
-if(isLive && !streamUrl){streamUrlInput.classList.add('inv');document.getElementById('e-stream-url').style.display='block';ok=false;}
+if((isLive || categorySelect.value === 'mxplayer' || categorySelect.value === 'primevideo') && !streamUrl){streamUrlInput.classList.add('inv');document.getElementById('e-stream-url').style.display='block';ok=false;}
 if(!ok){showErr('Please fill in all required fields before uploading.');return;}
 const category=document.getElementById('f-category').value;
 const dls=[]; 
@@ -647,7 +658,7 @@ runProg(async ()=>{
         is_live:isLive,
         isLive:isLive,
         description:desc,
-        downloads:category==='series'?[]:dls,
+        downloads:(category==='series'||category==='mxplayer'||category==='primevideo')?[]:dls,
         category,
         episodes:category==='series'?episodes:[],
         uploadedBy:currentUser?.username||'admin',

@@ -192,11 +192,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 movie.director.toLowerCase().includes(searchQuery) ||
                 movie.genre.toLowerCase().includes(searchQuery);
 
-            // Category Match (Movies vs Web Series)
-            const isSeriesItem = movie.category === "series";
+            // Category Match (Movies vs Web Series vs MX Player vs Prime Video)
+            const cat = (movie.category || "movie").toLowerCase();
+            const isSeriesItem = cat === "series";
             const matchesCategory = activeCategory === "all" ||
                 (activeCategory === "series" && isSeriesItem) ||
-                (activeCategory === "movies" && !isSeriesItem);
+                (activeCategory === "mxplayer" && cat === "mxplayer") ||
+                (activeCategory === "primevideo" && cat === "primevideo") ||
+                (activeCategory === "movies" && cat !== "series" && cat !== "mxplayer" && cat !== "primevideo");
 
             // Language Tag Match
             const matchesLang = activeLanguage === "all" || 
@@ -597,8 +600,17 @@ document.addEventListener("DOMContentLoaded", () => {
         // Category Badge
         let catBadge = document.createElement("span");
         catBadge.classList.add("badge");
-        catBadge.style.cssText = isSeries ? "background: rgba(255, 179, 0, 0.15); border: 1px solid #ffb300; color: #ffb300;" : "background: rgba(0, 240, 255, 0.1); border: 1px solid var(--accent-cyan); color: var(--accent-cyan);";
-        catBadge.innerHTML = isSeries ? `<i class="fa-solid fa-rectangle-list"></i> Series` : `<i class="fa-solid fa-film"></i> Movie`;
+        const cat = (movie.category || "movie").toLowerCase();
+        if (cat === "mxplayer") {
+            catBadge.style.cssText = "background: rgba(0, 136, 255, 0.16); border: 1px solid #00aaff; color: #5cc8ff;";
+            catBadge.innerHTML = `<i class="fa-solid fa-circle-play"></i> MX Player`;
+        } else if (cat === "primevideo") {
+            catBadge.style.cssText = "background: rgba(0, 168, 225, 0.16); border: 1px solid #00a8e1; color: #38c6ff;";
+            catBadge.innerHTML = `<i class="fa-brands fa-amazon"></i> Prime Video`;
+        } else {
+            catBadge.style.cssText = isSeries ? "background: rgba(255, 179, 0, 0.15); border: 1px solid #ffb300; color: #ffb300;" : "background: rgba(0, 240, 255, 0.1); border: 1px solid var(--accent-cyan); color: var(--accent-cyan);";
+            catBadge.innerHTML = isSeries ? `<i class="fa-solid fa-rectangle-list"></i> Series` : `<i class="fa-solid fa-film"></i> Movie`;
+        }
         badgeContainer.appendChild(catBadge);
 
         // Render download rows / Series Episodes
@@ -1184,13 +1196,28 @@ document.addEventListener("DOMContentLoaded", () => {
                 startTorrentStream(streamSrc);
             }
         } else if (playerStartOverlay.dataset.isYouTube === "true" || playerStartOverlay.dataset.isEmbed === "true") {
+            const isRestrictedOtt = /mxplayer\.in|primevideo\.com|amazon\.[^/]+\/gp\/video|netflix\.com|hotstar\.com|jiocinema\.com|zee5\.com|sonyliv\.com/i.test(streamSrc);
+            if (isRestrictedOtt) {
+                playerSpinner.style.display = "none";
+                if (onlineIframe) onlineIframe.style.display = "none";
+                const platformLabel = /primevideo|amazon/i.test(streamSrc) ? "Prime Video" : (/mxplayer/i.test(streamSrc) ? "MX Player" : "Official Platform");
+                showToast(`Opening ${platformLabel} in a new tab (platform blocks iframe embedding).`);
+                window.open(streamSrc, "_blank", "noopener,noreferrer");
+                return;
+            }
 
             if (playerStatusText) playerStatusText.textContent = "Loading live stream player...";
             setTimeout(() => {
                 playerSpinner.style.display = "none";
                 if (onlineIframe) {
-                    // Do not set sandbox attribute, as hosts like LuluStream block sandboxed iframes
-                    onlineIframe.removeAttribute("sandbox");
+                    const isLulu = /lulustream\.com|luluvdo\.com|lulu\.st/i.test(streamSrc);
+                    if (isLulu) {
+                        onlineIframe.removeAttribute("sandbox");
+                    } else {
+                        // AdBlock / Popup Shield: block popups and top-level redirects from third-party embeds
+                        onlineIframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation allow-forms");
+                    }
+                    onlineIframe.setAttribute("referrerpolicy", "no-referrer");
                     onlineIframe.src = streamSrc;
                     onlineIframe.style.display = "block";
                 }
