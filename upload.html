@@ -435,9 +435,10 @@ categorySelect.addEventListener("change", () => {
     const val = categorySelect.value;
     const isSeries = val === "series";
     const isExternalOtt = val === "mxplayer" || val === "primevideo";
-    movieDownloadsSection.style.display = (isSeries || isExternalOtt) ? "none" : "block";
-    seriesEpisodesSection.style.display = isSeries ? "block" : "none";
-    if (isSeries && episodesListContainer.children.length === 0) {
+    const showEpisodes = isSeries || isExternalOtt;
+    movieDownloadsSection.style.display = showEpisodes ? "none" : "block";
+    seriesEpisodesSection.style.display = showEpisodes ? "block" : "none";
+    if (showEpisodes && episodesListContainer.children.length === 0) {
         addEpisodeRow({}); // Add one default episode
     }
     if (isExternalOtt) {
@@ -469,6 +470,11 @@ function addEpisodeRow(data = {}) {
                 <label class="flbl">Episode Title</label>
                 <input type="text" class="finput ep-title" placeholder="e.g. Episode 1: Pilot" value="${data.title || ''}">
             </div>
+        </div>
+
+        <div class="ffield" style="margin-bottom: 12px;">
+            <label class="flbl"><i class="fa-solid fa-circle-play" style="color: var(--accent-cyan);"></i> MX Player / Prime Video / Stream Video Link</label>
+            <input type="url" class="finput ep-stream-url" placeholder="Paste MX Player, Prime Video, .m3u8, .mp4, or Embed URL..." value="${data.streamUrl || ''}" style="margin-bottom: 0;">
         </div>
         
         <div style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;">
@@ -590,7 +596,7 @@ if(!lang){document.getElementById('f-lang').classList.add('inv');document.getEle
 if(!quality){document.getElementById('f-quality').classList.add('inv');document.getElementById('e-quality').style.display='block';ok=false;}
 if(!desc){document.getElementById('f-desc').classList.add('inv');document.getElementById('e-desc').style.display='block';ok=false;}
 if(!poster){document.getElementById('e-poster').style.display='block';ok=false;}else{document.getElementById('e-poster').style.display='none';}
-if((isLive || categorySelect.value === 'mxplayer' || categorySelect.value === 'primevideo') && !streamUrl){streamUrlInput.classList.add('inv');document.getElementById('e-stream-url').style.display='block';ok=false;}
+if(isLive && !streamUrl){streamUrlInput.classList.add('inv');document.getElementById('e-stream-url').style.display='block';ok=false;}
 if(!ok){showErr('Please fill in all required fields before uploading.');return;}
 const category=document.getElementById('f-category').value;
 const dls=[]; 
@@ -599,12 +605,13 @@ if(category === 'movie') {
 }
 
 const episodes=[];
-if(category === 'series') {
+if(category === 'series' || category === 'mxplayer' || category === 'primevideo') {
     const epCards = episodesListContainer.querySelectorAll('.episode-card');
     epCards.forEach(card => {
         const season = parseInt(card.querySelector('.ep-season-num').value) || 1;
         const episode = parseInt(card.querySelector('.ep-episode-num').value) || 0;
         const epTitle = card.querySelector('.ep-title').value.trim();
+        const epStreamUrl = (card.querySelector('.ep-stream-url')?.value || '').trim();
         
         const epDls = [];
         card.querySelectorAll('.ep-dl-row').forEach(row => {
@@ -619,12 +626,16 @@ if(category === 'series') {
             }
         });
         
-        if (episode) {
-            episodes.push({ season, episode, title: epTitle, downloads: epDls });
+        if (episode && (epStreamUrl || epDls.length > 0)) {
+            episodes.push({ season, episode, title: epTitle, streamUrl: epStreamUrl, downloads: epDls });
         }
     });
-    if (episodes.length === 0) {
+    if (category === 'series' && episodes.length === 0) {
         showErr('Please add at least one episode with download links for the Web Series.');
+        return;
+    }
+    if ((category === 'mxplayer' || category === 'primevideo') && episodes.length === 0 && !streamUrl) {
+        showErr('Please add at least one episode link or paste a Streaming Video Link.');
         return;
     }
 }
@@ -660,7 +671,7 @@ runProg(async ()=>{
         description:desc,
         downloads:(category==='series'||category==='mxplayer'||category==='primevideo')?[]:dls,
         category,
-        episodes:category==='series'?episodes:[],
+        episodes:(category==='series'||category==='mxplayer'||category==='primevideo')?episodes:[],
         uploadedBy:currentUser?.username||'admin',
         timestamp:new Date().toISOString()
     };

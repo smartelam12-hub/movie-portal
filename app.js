@@ -618,7 +618,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const seriesSelector = document.getElementById("modal-series-selector");
         dlList.innerHTML = "";
 
-        if (isSeries) {
+        const hasEpisodes = isSeries || ((cat === "mxplayer" || cat === "primevideo") && Array.isArray(movie.episodes) && movie.episodes.length > 0);
+        if (hasEpisodes) {
             seriesSelector.style.display = "block";
             const seasonSelect = document.getElementById("modal-season-select");
             const episodesList = document.getElementById("modal-episodes-list");
@@ -644,16 +645,29 @@ document.addEventListener("DOMContentLoaded", () => {
                 filtered.forEach((ep, i) => {
                     const div = document.createElement("div");
                     div.className = "episode-list-item";
-                    div.style.cssText = "display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; cursor: pointer; transition: background 0.2s, border 0.2s;";
-                    
+                    div.style.cssText = "display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; cursor: pointer; transition: background 0.2s, border 0.2s;";
+
+                    const epPlayUrl = ep.streamUrl || (ep.downloads && ep.downloads[0] && (ep.downloads[0].directLink || ep.downloads[0].link)) || movie.stream_url || movie.streamUrl || "";
+                    const epServerHref = epPlayUrl
+                        ? `mx-player.html?url=${encodeURIComponent(epPlayUrl)}&title=${encodeURIComponent(`${movie.title} - S${ep.season}E${ep.episode}${ep.title ? ': ' + ep.title : ''}`)}&year=${encodeURIComponent(movie.year || '')}&poster=${encodeURIComponent(movie.poster || '')}`
+                        : "";
+
                     div.innerHTML = `
                         <div>
-                            <strong style="color: #fff; font-size: 0.85rem;">Ep ${ep.episode}: ${ep.title || 'Episode ' + ep.episode}</strong>
+                            <strong style="color: #fff; font-size: 0.85rem;">S${ep.season} • Ep ${ep.episode}: ${ep.title || 'Episode ' + ep.episode}</strong>
                         </div>
-                        <div style="font-size: 0.72rem; color: var(--text-muted);">
-                            <i class="fa-solid fa-cloud-arrow-down" style="color: var(--accent-cyan);"></i> Links
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            ${epServerHref ? `<a href="${epServerHref}" class="ep-play-server-btn" style="padding: 5px 11px; border-radius: 6px; background: linear-gradient(135deg, #00f0ff, #0088ff); color: #04101c; font-size: 0.74rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;"><i class="fa-solid fa-play"></i> Play on Server</a>` : ""}
+                            <span style="font-size: 0.72rem; color: var(--text-muted);">
+                                <i class="fa-solid fa-cloud-arrow-down" style="color: var(--accent-cyan);"></i> Links
+                            </span>
                         </div>
                     `;
+
+                    const playServerLink = div.querySelector(".ep-play-server-btn");
+                    if (playServerLink) {
+                        playServerLink.addEventListener("click", (ev) => ev.stopPropagation());
+                    }
                     
                     div.addEventListener("click", () => {
                         // Highlight active episode
@@ -684,7 +698,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 dlList.innerHTML = "";
                 const downloads = ep.downloads || [];
                 if (downloads.length === 0) {
-                    dlList.innerHTML = `<tr><td colspan="5" style="text-align:center;">No downloads available for this episode.</td></tr>`;
+                    const epUrl = ep.streamUrl || movie.stream_url || movie.streamUrl || "";
+                    if (epUrl) {
+                        const serverHref = `mx-player.html?url=${encodeURIComponent(epUrl)}&title=${encodeURIComponent(`${movie.title} - S${ep.season}E${ep.episode}${ep.title ? ': ' + ep.title : ''}`)}&year=${encodeURIComponent(movie.year || '')}&poster=${encodeURIComponent(movie.poster || '')}`;
+                        dlList.innerHTML = `
+                            <tr>
+                                <td><strong>Auto / HD</strong></td>
+                                <td><span class="type-pill">${cat === "primevideo" ? "Prime Video" : (cat === "mxplayer" ? "MX Player" : "Stream")}</span></td>
+                                <td><span class="type-pill">${(movie.languages || []).join(" + ") || "—"}</span></td>
+                                <td><strong>Online</strong></td>
+                                <td><a href="${serverHref}" class="direct-dl-btn" style="text-decoration: none; background: linear-gradient(135deg, #00f0ff, #0088ff); color: #04101c; padding: 6px 14px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-play"></i> Play on Server</a></td>
+                            </tr>
+                        `;
+                    } else {
+                        dlList.innerHTML = `<tr><td colspan="5" style="text-align:center;">No downloads available for this episode.</td></tr>`;
+                    }
                 } else {
                     downloads.forEach(dl => {
                         const tr = document.createElement("tr");
@@ -713,12 +741,23 @@ document.addEventListener("DOMContentLoaded", () => {
                 let epIsYouTube = "false";
                 let epYoutubeId = "";
                 
+                // 0. Check direct episode streamUrl (MX Player / Prime Video / HLS / MP4)
+                if (ep.streamUrl && ep.streamUrl.trim().startsWith("http")) {
+                    epStreamSrc = normalizeStreamUrl(ep.streamUrl.trim());
+                    epStreamLabel = `S${ep.season}E${ep.episode} • Stream Server`;
+                    const ytId = getYouTubeId(epStreamSrc);
+                    if (ytId) {
+                        epIsYouTube = "true";
+                        epYoutubeId = ytId;
+                    }
+                }
+
                 // 1. Check direct link
                 const resOrder = ["2160p", "4k", "1080p", "720p", "480p", "360p"];
                 let best = null;
                 let bestScore = 999;
                 const downloads = ep.downloads || [];
-                downloads.forEach(dl => {
+                if (!epStreamSrc) downloads.forEach(dl => {
                     if (dl.directLink && dl.directLink.trim() && dl.directLink.trim().startsWith("http")) {
                         const res = (dl.resolution || "").toLowerCase();
                         let score = resOrder.findIndex(r => res.includes(r));
@@ -800,7 +839,21 @@ document.addEventListener("DOMContentLoaded", () => {
             seriesSelector.style.display = "none";
             const downloads = movie.downloads || [];
             if (downloads.length === 0) {
-                dlList.innerHTML = `<tr><td colspan="5" style="text-align:center;">No downloads available for this release.</td></tr>`;
+                const directStream = movie.stream_url || movie.streamUrl || "";
+                if (directStream) {
+                    const serverHref = `mx-player.html?url=${encodeURIComponent(directStream)}&title=${encodeURIComponent(movie.title || '')}&year=${encodeURIComponent(movie.year || '')}&poster=${encodeURIComponent(movie.poster || '')}`;
+                    dlList.innerHTML = `
+                        <tr>
+                            <td><strong>Auto / HD</strong></td>
+                            <td><span class="type-pill">${cat === "primevideo" ? "Prime Video" : (cat === "mxplayer" ? "MX Player" : "Stream")}</span></td>
+                            <td><span class="type-pill">${(movie.languages || []).join(" + ") || "—"}</span></td>
+                            <td><strong>Online</strong></td>
+                            <td><a href="${serverHref}" class="direct-dl-btn" style="text-decoration: none; background: linear-gradient(135deg, #00f0ff, #0088ff); color: #04101c; padding: 6px 14px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-play"></i> Play on Server</a></td>
+                        </tr>
+                    `;
+                } else {
+                    dlList.innerHTML = `<tr><td colspan="5" style="text-align:center;">No downloads available for this release.</td></tr>`;
+                }
             } else {
                 downloads.forEach(dl => {
                     const tr = document.createElement("tr");
