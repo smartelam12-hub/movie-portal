@@ -427,13 +427,32 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // Auto online watch when opened with query parameters (?url=...&title=...&year=...&poster=...)
+    // Auto online watch when opened via storage payload or query parameters
+    let payload = null;
+    try {
+        const rawSession = sessionStorage.getItem("mxPlayerPayload");
+        if (rawSession) {
+            payload = JSON.parse(rawSession);
+        } else {
+            const rawLocal = localStorage.getItem("mxPlayerPayload");
+            if (rawLocal) {
+                payload = JSON.parse(rawLocal);
+                localStorage.removeItem("mxPlayerPayload");
+            }
+        }
+    } catch (_) {
+        payload = null;
+    }
+
     const params = new URLSearchParams(window.location.search);
-    const paramUrl = params.get("url");
+    const paramUrl = (payload && payload.url) || params.get("url");
     if (paramUrl) {
-        if (params.get("title")) titleInput.value = params.get("title");
-        if (params.get("year")) yearInput.value = params.get("year");
-        if (params.get("poster")) posterInput.value = params.get("poster");
+        const paramTitle = (payload && payload.title) || params.get("title");
+        const paramYear = (payload && payload.year) || params.get("year");
+        const paramPoster = (payload && payload.poster) || params.get("poster");
+        if (paramTitle) titleInput.value = paramTitle;
+        if (paramYear) yearInput.value = paramYear;
+        if (paramPoster) posterInput.value = paramPoster;
         videoUrlInput.value = paramUrl;
         syncMetadataPreview();
         form.dispatchEvent(new Event("submit", { cancelable: true }));

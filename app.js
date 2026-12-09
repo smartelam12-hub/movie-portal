@@ -177,6 +177,27 @@ document.addEventListener("DOMContentLoaded", () => {
     let torrentClient = null;
     let hlsPlayer = null;
     let activeMovie = null;
+
+    function openInMxPlayer({ url, title, year, poster }) {
+        if (!url) return;
+        const payload = {
+            url: String(url),
+            title: title ? String(title) : "",
+            year: year ? String(year) : "",
+            poster: poster ? String(poster) : ""
+        };
+        const writePayload = (data) => {
+            const json = JSON.stringify(data);
+            try { sessionStorage.setItem("mxPlayerPayload", json); } catch (_) {}
+            try { localStorage.setItem("mxPlayerPayload", json); } catch (_) {}
+        };
+        try {
+            writePayload(payload);
+        } catch (_) {
+            writePayload({ ...payload, poster: "" });
+        }
+        window.location.href = "mx-player.html";
+    }
         // -------------------------------------------------------------
     // RENDER CATALOG GRID
     // -------------------------------------------------------------
@@ -534,6 +555,9 @@ document.addEventListener("DOMContentLoaded", () => {
             playerStartOverlay.dataset.isEmbed = isEmbed;
             playerStartOverlay.dataset.youtubeId = youtubeId;
             playerStartOverlay.dataset.streamSrc = streamSrc;
+            playerStartOverlay.dataset.mxTitle = movie.title || "";
+            playerStartOverlay.dataset.mxYear = movie.year || "";
+            playerStartOverlay._mxPoster = movie.poster || "";
 
             if (streamSrc) {
                 playerStartOverlay.dataset.canPlay = "true";
@@ -648,16 +672,14 @@ document.addEventListener("DOMContentLoaded", () => {
                     div.style.cssText = "display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; cursor: pointer; transition: background 0.2s, border 0.2s;";
 
                     const epPlayUrl = ep.streamUrl || (ep.downloads && ep.downloads[0] && (ep.downloads[0].directLink || ep.downloads[0].link)) || movie.stream_url || movie.streamUrl || "";
-                    const epServerHref = epPlayUrl
-                        ? `mx-player.html?url=${encodeURIComponent(epPlayUrl)}&title=${encodeURIComponent(`${movie.title} - S${ep.season}E${ep.episode}${ep.title ? ': ' + ep.title : ''}`)}&year=${encodeURIComponent(movie.year || '')}&poster=${encodeURIComponent(movie.poster || '')}`
-                        : "";
+                    const epTitle = `${movie.title} - S${ep.season}E${ep.episode}${ep.title ? ': ' + ep.title : ''}`;
 
                     div.innerHTML = `
                         <div>
                             <strong style="color: #fff; font-size: 0.85rem;">S${ep.season} • Ep ${ep.episode}: ${ep.title || 'Episode ' + ep.episode}</strong>
                         </div>
                         <div style="display: flex; align-items: center; gap: 10px;">
-                            ${epServerHref ? `<a href="${epServerHref}" class="ep-play-server-btn" style="padding: 5px 11px; border-radius: 6px; background: linear-gradient(135deg, #00f0ff, #0088ff); color: #04101c; font-size: 0.74rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;"><i class="fa-solid fa-play"></i> Play on Server</a>` : ""}
+                            ${epPlayUrl ? `<a href="mx-player.html" class="ep-play-server-btn" style="padding: 5px 11px; border-radius: 6px; background: linear-gradient(135deg, #00f0ff, #0088ff); color: #04101c; font-size: 0.74rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;"><i class="fa-solid fa-play"></i> Play on Server</a>` : ""}
                             <span style="font-size: 0.72rem; color: var(--text-muted);">
                                 <i class="fa-solid fa-cloud-arrow-down" style="color: var(--accent-cyan);"></i> Links
                             </span>
@@ -666,7 +688,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     const playServerLink = div.querySelector(".ep-play-server-btn");
                     if (playServerLink) {
-                        playServerLink.addEventListener("click", (ev) => ev.stopPropagation());
+                        playServerLink.addEventListener("click", (ev) => {
+                            ev.preventDefault();
+                            ev.stopPropagation();
+                            openInMxPlayer({
+                                url: epPlayUrl,
+                                title: epTitle,
+                                year: movie.year || "",
+                                poster: movie.poster || ""
+                            });
+                        });
                     }
                     
                     div.addEventListener("click", () => {
@@ -700,16 +731,28 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (downloads.length === 0) {
                     const epUrl = ep.streamUrl || movie.stream_url || movie.streamUrl || "";
                     if (epUrl) {
-                        const serverHref = `mx-player.html?url=${encodeURIComponent(epUrl)}&title=${encodeURIComponent(`${movie.title} - S${ep.season}E${ep.episode}${ep.title ? ': ' + ep.title : ''}`)}&year=${encodeURIComponent(movie.year || '')}&poster=${encodeURIComponent(movie.poster || '')}`;
+                        const epTitle = `${movie.title} - S${ep.season}E${ep.episode}${ep.title ? ': ' + ep.title : ''}`;
                         dlList.innerHTML = `
                             <tr>
                                 <td><strong>Auto / HD</strong></td>
                                 <td><span class="type-pill">${cat === "primevideo" ? "Prime Video" : (cat === "mxplayer" ? "MX Player" : "Stream")}</span></td>
                                 <td><span class="type-pill">${(movie.languages || []).join(" + ") || "—"}</span></td>
                                 <td><strong>Online</strong></td>
-                                <td><a href="${serverHref}" class="direct-dl-btn" style="text-decoration: none; background: linear-gradient(135deg, #00f0ff, #0088ff); color: #04101c; padding: 6px 14px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-play"></i> Play on Server</a></td>
+                                <td><a href="mx-player.html" class="direct-dl-btn mx-server-play-btn" style="text-decoration: none; background: linear-gradient(135deg, #00f0ff, #0088ff); color: #04101c; padding: 6px 14px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-play"></i> Play on Server</a></td>
                             </tr>
                         `;
+                        const playBtn = dlList.querySelector(".mx-server-play-btn");
+                        if (playBtn) {
+                            playBtn.addEventListener("click", (ev) => {
+                                ev.preventDefault();
+                                openInMxPlayer({
+                                    url: epUrl,
+                                    title: epTitle,
+                                    year: movie.year || "",
+                                    poster: movie.poster || ""
+                                });
+                            });
+                        }
                     } else {
                         dlList.innerHTML = `<tr><td colspan="5" style="text-align:center;">No downloads available for this episode.</td></tr>`;
                     }
@@ -801,6 +844,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 playerStartOverlay.dataset.isYouTube = epIsYouTube;
                 playerStartOverlay.dataset.youtubeId = epYoutubeId;
                 playerStartOverlay.dataset.streamSrc = epStreamSrc;
+                playerStartOverlay.dataset.mxTitle = `${movie.title} - S${ep.season}E${ep.episode}${ep.title ? ': ' + ep.title : ''}`;
+                playerStartOverlay.dataset.mxYear = movie.year || "";
+                playerStartOverlay._mxPoster = movie.poster || "";
                 
                 if (epStreamSrc) {
                     playerStartOverlay.dataset.canPlay = "true";
@@ -841,16 +887,27 @@ document.addEventListener("DOMContentLoaded", () => {
             if (downloads.length === 0) {
                 const directStream = movie.stream_url || movie.streamUrl || "";
                 if (directStream) {
-                    const serverHref = `mx-player.html?url=${encodeURIComponent(directStream)}&title=${encodeURIComponent(movie.title || '')}&year=${encodeURIComponent(movie.year || '')}&poster=${encodeURIComponent(movie.poster || '')}`;
                     dlList.innerHTML = `
                         <tr>
                             <td><strong>Auto / HD</strong></td>
                             <td><span class="type-pill">${cat === "primevideo" ? "Prime Video" : (cat === "mxplayer" ? "MX Player" : "Stream")}</span></td>
                             <td><span class="type-pill">${(movie.languages || []).join(" + ") || "—"}</span></td>
                             <td><strong>Online</strong></td>
-                            <td><a href="${serverHref}" class="direct-dl-btn" style="text-decoration: none; background: linear-gradient(135deg, #00f0ff, #0088ff); color: #04101c; padding: 6px 14px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-play"></i> Play on Server</a></td>
+                            <td><a href="mx-player.html" class="direct-dl-btn mx-server-play-btn" style="text-decoration: none; background: linear-gradient(135deg, #00f0ff, #0088ff); color: #04101c; padding: 6px 14px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-play"></i> Play on Server</a></td>
                         </tr>
                     `;
+                    const playBtn = dlList.querySelector(".mx-server-play-btn");
+                    if (playBtn) {
+                        playBtn.addEventListener("click", (ev) => {
+                            ev.preventDefault();
+                            openInMxPlayer({
+                                url: directStream,
+                                title: movie.title || "",
+                                year: movie.year || "",
+                                poster: movie.poster || ""
+                            });
+                        });
+                    }
                 } else {
                     dlList.innerHTML = `<tr><td colspan="5" style="text-align:center;">No downloads available for this release.</td></tr>`;
                 }
@@ -904,17 +961,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (btnPlayPause) btnPlayPause.style.display = isVideoTag ? "inline-flex" : "none";
         if (btnMute) btnMute.style.display = isVideoTag ? "inline-flex" : "none";
 
-        // Auto-open streaming player ONLY when a stream link is uploaded
+        // Open Watch Stream tab when a stream link is uploaded; user clicks Play to launch player
         if (hasUploadedStream && playerStartOverlay.dataset.canPlay === "true") {
             const watchTab = document.querySelector('.modal-tab[data-tab="watch-online"]');
             if (watchTab) watchTab.click();
             movieDetailsModal.classList.add("show");
             document.body.style.overflow = "hidden";
-            setTimeout(() => {
-                if (playerStartOverlay.dataset.canPlay === "true") {
-                    playerStartOverlay.click();
-                }
-            }, 120);
         } else if (hideDownloads) {
             const watchTab = document.querySelector('.modal-tab[data-tab="watch-online"]');
             if (watchTab) watchTab.click();
@@ -1232,6 +1284,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const streamSrc = playerStartOverlay.dataset.streamSrc;
         const youtubeId = playerStartOverlay.dataset.youtubeId;
         const playerStatusText = document.getElementById("player-status-text");
+
+        if (!isMagnet && streamSrc && /^https?:\/\//i.test(streamSrc)) {
+            openInMxPlayer({
+                url: streamSrc,
+                title: playerStartOverlay.dataset.mxTitle || (activeMovie && activeMovie.title) || "",
+                year: playerStartOverlay.dataset.mxYear || (activeMovie && activeMovie.year) || "",
+                poster: playerStartOverlay._mxPoster || (activeMovie && activeMovie.poster) || ""
+            });
+            return;
+        }
 
         if (isMagnet) {
             if (playerStatusText) playerStatusText.textContent = "Initializing WebTorrent client...";
