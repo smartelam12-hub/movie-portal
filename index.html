@@ -106,7 +106,7 @@
                     <p>Get notified the second a new torrent is uploaded. No spam, just magnet links.</p>
                 </div>
                 <div class="tg-right">
-                    <a href="https://t.me/movietime1543" target="_blank" rel="noopener noreferrer" class="tg-join-btn btn-glowing">
+                    <a href="https://t.me/+UhYwGzbl-mg1MzA1" target="_blank" rel="noopener noreferrer" class="tg-join-btn btn-glowing">
                         JOIN NOW <i class="fa-solid fa-arrow-right"></i>
                     </a>
                 </div>
@@ -190,7 +190,7 @@
                 <h3>MOVIE TIME</h3>
                 <p>The premium, secure destination for high fidelity cinema downloads. Always remember to search for the latest mirrors to evade geo-blocking.</p>
                 <div class="footer-socials">
-                    <a href="https://t.me/movietime1543" target="_blank" rel="noopener noreferrer" aria-label="Telegram"><i class="fa-brands fa-telegram"></i></a>
+                    <a href="https://t.me/+UhYwGzbl-mg1MzA1" target="_blank" rel="noopener noreferrer" aria-label="Telegram"><i class="fa-brands fa-telegram"></i></a>
                     <a href="mailto:smartelam12@gmail.com" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
                 </div>
             </div>
@@ -341,6 +341,39 @@
 
 
 
+    <!-- Floating AI Movie Assistant (Bottom-Right) -->
+    <div id="ai-agent-root" class="ai-agent-root">
+        <div id="ai-agent-panel" class="ai-agent-panel" aria-hidden="true">
+            <div class="ai-agent-header">
+                <div class="ai-agent-title-wrap">
+                    <span class="ai-agent-avatar"><i class="fa-solid fa-robot"></i></span>
+                    <div>
+                        <h4>Movie Time AI Agent</h4>
+                        <span class="ai-agent-status"><span class="ai-dot"></span> Online • Movie &amp; OTT Lookup</span>
+                    </div>
+                </div>
+                <button type="button" id="ai-agent-close" class="ai-agent-close" aria-label="Close AI Agent">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="ai-agent-chips">
+                <button type="button" class="ai-chip" data-query="Latest movies">Latest Movies</button>
+                <button type="button" class="ai-chip" data-query="Tamil">Tamil</button>
+                <button type="button" class="ai-chip" data-query="Prime Video">Prime Video</button>
+                <button type="button" class="ai-chip" data-query="MX Player">MX Player</button>
+            </div>
+            <div id="ai-agent-messages" class="ai-agent-messages"></div>
+            <form id="ai-agent-form" class="ai-agent-form">
+                <input type="text" id="ai-agent-input" placeholder="Ask movie name, year, language, or OTT..." autocomplete="off" required>
+                <button type="submit" aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+        </div>
+        <button type="button" id="ai-agent-toggle" class="ai-agent-toggle" aria-label="Open Movie AI Agent">
+            <i class="fa-solid fa-robot"></i>
+            <span class="ai-toggle-label">Ask AI</span>
+        </button>
+    </div>
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -349,5 +382,6 @@
     <script src="github_sync.js?v=12"></script>
     <script src="movies.js?v=12"></script>
     <script src="app.js?v=17"></script>
+    <script src="ai-agent.js?v=1"></script>
 </body>
 </html>

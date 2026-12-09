@@ -1861,6 +1861,13 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // Expose catalog helpers for the AI Movie Agent
+    window.getPortalMovies = () => movies.slice();
+    window.openPortalMovieById = (movieId) => {
+        const target = movies.find(m => String(m.id) === String(movieId));
+        if (target) openMovieDetails(target);
+    };
+
     // Run Supabase load first, fall back to GitHubSync if Supabase has no rows yet
     loadFromSupabase().then(loaded => {
         subscribeSupabaseRealtime();
