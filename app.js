@@ -151,6 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const resultsCount = document.getElementById("results-count");
     const searchInput = document.getElementById("search-input");
     const sortSelect = document.getElementById("sort-select");
+    const categoryFilters = document.getElementById("category-filters");
     const languageFilters = document.getElementById("language-filters");
     const qualityFilters = document.getElementById("quality-filters");
 
@@ -168,6 +169,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // -------------------------------------------------------------
     // STATE VARIABLES
     // -------------------------------------------------------------
+    let activeCategory = "all";
     let activeLanguage = "all";
     let activeQuality = "all";
     let searchQuery = "";
@@ -190,6 +192,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 movie.director.toLowerCase().includes(searchQuery) ||
                 movie.genre.toLowerCase().includes(searchQuery);
 
+            // Category Match (Movies vs Web Series)
+            const isSeriesItem = movie.category === "series";
+            const matchesCategory = activeCategory === "all" ||
+                (activeCategory === "series" && isSeriesItem) ||
+                (activeCategory === "movies" && !isSeriesItem);
+
             // Language Tag Match
             const matchesLang = activeLanguage === "all" || 
                 movie.languages.some(lang => lang.toLowerCase() === activeLanguage.toLowerCase());
@@ -199,7 +207,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const matchesQual = activeQuality === "all" || 
                 (activeQuality === "LIVE" ? isMovieLive : (movie.type || "").toLowerCase() === activeQuality.toLowerCase());
 
-            return matchesSearch && matchesLang && matchesQual;
+            return matchesSearch && matchesCategory && matchesLang && matchesQual;
         });
 
         // Apply Sorting
@@ -306,6 +314,19 @@ document.addEventListener("DOMContentLoaded", () => {
         activeSort = e.target.value;
         renderCatalog();
     });
+
+    // Category selector tags
+    if (categoryFilters) {
+        categoryFilters.addEventListener("click", (e) => {
+            const btn = e.target.closest("button.filter-tag[data-cat]");
+            if (btn) {
+                categoryFilters.querySelectorAll("button.filter-tag").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                activeCategory = btn.getAttribute("data-cat");
+                renderCatalog();
+            }
+        });
+    }
 
     // Language selector tags
     languageFilters.addEventListener("click", (e) => {

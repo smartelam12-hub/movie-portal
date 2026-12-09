@@ -29,6 +29,7 @@
             
             <nav class="nav-links">
                 <a href="#" class="nav-link active" id="nav-btn-home"><i class="fa-solid fa-house"></i> Home</a>
+                <a href="mx-player.html" class="nav-link" id="nav-btn-mx-player"><i class="fa-solid fa-circle-play"></i> MX Player</a>
                 <a href="upload.html" class="nav-link" id="btn-upload-toggle" style="display: none;"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Movie</a>
                 <a href="management.html" class="nav-link" id="btn-admin-toggle" style="display: none;"><i class="fa-solid fa-sliders"></i> Management Panel</a>
                 
@@ -69,6 +70,7 @@
         </div>
         <div class="drawer-links">
             <a href="#" class="drawer-link active" id="nav-btn-home-mobile"><i class="fa-solid fa-house"></i> Home</a>
+            <a href="mx-player.html" class="drawer-link" id="nav-btn-mx-player-mobile"><i class="fa-solid fa-circle-play"></i> MX Player</a>
             <a href="upload.html" class="drawer-link" id="btn-upload-toggle-mobile" style="display: none;"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Movie</a>
             <a href="management.html" class="drawer-link" id="btn-admin-toggle-mobile" style="display: none;"><i class="fa-solid fa-sliders"></i> Management Panel</a>
             
@@ -118,6 +120,16 @@
 
         <!-- Movie Filter System -->
         <section class="filter-section glass-panel">
+            <div class="filter-group" style="margin-bottom: 14px;">
+                <span class="filter-label"><i class="fa-solid fa-layer-group"></i> Category:</span>
+                <div class="filter-tags" id="category-filters">
+                    <button class="filter-tag active" data-cat="all">All</button>
+                    <button class="filter-tag" data-cat="movies"><i class="fa-solid fa-film"></i> Movies</button>
+                    <button class="filter-tag" data-cat="series"><i class="fa-solid fa-tv"></i> Web Series</button>
+                    <a href="mx-player.html" class="filter-tag mx-cat-link" id="cat-mx-player" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-circle-play"></i> MX Player</a>
+                </div>
+            </div>
+
             <div class="filter-group">
                 <span class="filter-label"><i class="fa-solid fa-language"></i> Language:</span>
                 <div class="filter-tags" id="language-filters">
