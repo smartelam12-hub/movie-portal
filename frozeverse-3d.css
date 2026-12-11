@@ -1,0 +1,317 @@
+/* ==========================================================================
+   FROZEVERSE 3D METAVERSE CINEMA — STYLES & HUD
+   ========================================================================== */
+
+:root {
+    --fz-ice: #7be8ff;
+    --fz-cyan: #00e5ff;
+    --fz-blue: #2563eb;
+    --fz-violet: #8b5cf6;
+    --fz-rose: #ff2d95;
+    --fz-bg: #050811;
+}
+
+/* Fixed 3D WebGL Atmosphere Canvas */
+#frozeverse-bg-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 35%, rgba(18, 42, 82, 0.48) 0%, rgba(5, 8, 17, 0.96) 72%);
+    overflow: hidden;
+}
+
+#frozeverse-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Frozeverse Hero Stage */
+.frozeverse-hero {
+    position: relative;
+    min-height: calc(100vh - 76px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px 64px;
+    overflow: hidden;
+    border-bottom: 1px solid rgba(123, 232, 255, 0.14);
+}
+
+.frozeverse-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 65% 50% at 50% 45%, rgba(0, 229, 255, 0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 45% 40% at 75% 25%, rgba(139, 92, 246, 0.14) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+/* Interactive 3D Stage Container (receives pointer events) */
+.fz-stage-interactive {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1120px;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 36px;
+    align-items: center;
+}
+
+.fz-hud-panel {
+    position: relative;
+    padding: 34px 32px;
+    border-radius: 26px;
+    background: linear-gradient(155deg, rgba(16, 26, 48, 0.68) 0%, rgba(8, 12, 24, 0.54) 100%);
+    border: 1px solid rgba(123, 232, 255, 0.24);
+    box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+.fz-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(0, 229, 255, 0.1);
+    border: 1px solid rgba(123, 232, 255, 0.35);
+    color: var(--fz-ice);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+}
+
+.fz-pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--fz-cyan);
+    box-shadow: 0 0 12px var(--fz-cyan);
+    animation: fzPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes fzPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.45); opacity: 0.55; }
+}
+
+.fz-hero-title {
+    font-family: var(--font-heading);
+    font-size: clamp(2.1rem, 4.4vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.06;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: linear-gradient(125deg, #ffffff 0%, #9beeff 42%, #7c8cff 76%, #ff5db1 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 36px rgba(0, 229, 255, 0.22);
+    margin-bottom: 12px;
+}
+
+.fz-hero-sub {
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--fz-ice);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+}
+
+.fz-hero-desc {
+    color: #c5d1e3;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    margin-bottom: 26px;
+    max-width: 520px;
+}
+
+.fz-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+
+.fz-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 24px;
+    border-radius: 14px;
+    border: 1px solid rgba(123, 232, 255, 0.55);
+    background: linear-gradient(135deg, rgba(0, 229, 255, 0.92), rgba(37, 99, 235, 0.92));
+    color: #03101d;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(0, 229, 255, 0.28);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.fz-btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 34px rgba(0, 229, 255, 0.45);
+}
+
+.fz-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 13px 20px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+    color: #eef6ff;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.fz-btn-secondary:hover {
+    background: rgba(123, 232, 255, 0.14);
+    border-color: rgba(123, 232, 255, 0.5);
+    transform: translateY(-2px);
+}
+
+/* Right-side 3D Core Viewport Frame */
+.fz-3d-viewport-card {
+    position: relative;
+    height: 410px;
+    border-radius: 26px;
+    border: 1px solid rgba(123, 232, 255, 0.26);
+    background: radial-gradient(circle at 50% 50%, rgba(0, 229, 255, 0.08) 0%, rgba(6, 10, 22, 0.42) 75%);
+    box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        inset 0 0 38px rgba(0, 229, 255, 0.08);
+    overflow: hidden;
+    cursor: grab;
+    user-select: none;
+}
+
+.fz-3d-viewport-card:active {
+    cursor: grabbing;
+}
+
+#frozeverse-hero-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.fz-hud-corner {
+    position: absolute;
+    pointer-events: none;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: rgba(155, 238, 255, 0.8);
+    padding: 6px 11px;
+    border-radius: 8px;
+    background: rgba(5, 8, 17, 0.6);
+    border: 1px solid rgba(123, 232, 255, 0.2);
+}
+
+.fz-hud-top-left {
+    top: 14px;
+    left: 14px;
+}
+
+.fz-hud-bottom-right {
+    bottom: 14px;
+    right: 14px;
+}
+
+/* Skip Intro Button */
+.fz-skip-intro {
+    position: absolute;
+    top: 18px;
+    right: 22px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(10, 15, 28, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #dbeafe;
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.fz-skip-intro:hover {
+    border-color: var(--fz-cyan);
+    background: rgba(0, 229, 255, 0.14);
+}
+
+/* 3D Card Hover Polish on Desktop */
+@media (hover: hover) and (pointer: fine) {
+    .movie-card {
+        transform-style: preserve-3d;
+        will-change: transform;
+    }
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+    .fz-stage-interactive {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+    .fz-3d-viewport-card {
+        height: 320px;
+    }
+}
+
+@media (max-width: 600px) {
+    .frozeverse-hero {
+        min-height: auto;
+        padding: 58px 14px 36px;
+    }
+    .fz-hud-panel {
+        padding: 24px 18px;
+        border-radius: 20px;
+    }
+    .fz-3d-viewport-card {
+        height: 260px;
+        border-radius: 20px;
+    }
+    .fz-skip-intro {
+        top: 12px;
+        right: 14px;
+        padding: 6px 11px;
+        font-size: 0.72rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fz-pulse-dot {
+        animation: none;
+    }
+    .fz-btn-primary,
+    .fz-btn-secondary {
+        transition: none;
+    }
+}
