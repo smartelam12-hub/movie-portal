@@ -192,8 +192,6 @@
                     <select id="f-category" class="finput" required>
                         <option value="movie" selected>Movie</option>
                         <option value="series">Web Series / TV Show</option>
-                        <option value="mxplayer">MX Player</option>
-                        <option value="primevideo">Prime Video</option>
                     </select>
                 </div>
                 <div class="ffield">
@@ -434,20 +432,12 @@ const btnAddEpisode = document.getElementById("btn-add-episode");
 categorySelect.addEventListener("change", () => {
     const val = categorySelect.value;
     const isSeries = val === "series";
-    const isExternalOtt = val === "mxplayer" || val === "primevideo";
-    const showEpisodes = isSeries || isExternalOtt;
-    movieDownloadsSection.style.display = showEpisodes ? "none" : "block";
-    seriesEpisodesSection.style.display = showEpisodes ? "block" : "none";
-    if (showEpisodes && episodesListContainer.children.length === 0) {
+    movieDownloadsSection.style.display = isSeries ? "none" : "block";
+    seriesEpisodesSection.style.display = isSeries ? "block" : "none";
+    if (isSeries && episodesListContainer.children.length === 0) {
         addEpisodeRow({}); // Add one default episode
     }
-    if (isExternalOtt) {
-        streamUrlInput.placeholder = val === "primevideo"
-            ? "Paste Prime Video URL (https://www.primevideo.com/detail/...) or .m3u8/.mp4"
-            : "Paste MX Player URL (https://www.mxplayer.in/...) or .m3u8/.mp4";
-    } else {
-        streamUrlInput.placeholder = "Paste .m3u8 live stream, .mp4/.webm URL, YouTube Live, or embed link...";
-    }
+    streamUrlInput.placeholder = "Paste .m3u8 live stream, .mp4/.webm URL, YouTube Live, or embed link...";
 });
 
 function addEpisodeRow(data = {}) {
@@ -473,8 +463,8 @@ function addEpisodeRow(data = {}) {
         </div>
 
         <div class="ffield" style="margin-bottom: 12px;">
-            <label class="flbl"><i class="fa-solid fa-circle-play" style="color: var(--accent-cyan);"></i> MX Player / Prime Video / Stream Video Link</label>
-            <input type="url" class="finput ep-stream-url" placeholder="Paste MX Player, Prime Video, .m3u8, .mp4, or Embed URL..." value="${data.streamUrl || ''}" style="margin-bottom: 0;">
+            <label class="flbl"><i class="fa-solid fa-circle-play" style="color: var(--accent-cyan);"></i> Episode Stream Video Link</label>
+            <input type="url" class="finput ep-stream-url" placeholder="Paste .m3u8, .mp4, or Embed URL..." value="${data.streamUrl || ''}" style="margin-bottom: 0;">
         </div>
         
         <div style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;">
@@ -605,7 +595,7 @@ if(category === 'movie') {
 }
 
 const episodes=[];
-if(category === 'series' || category === 'mxplayer' || category === 'primevideo') {
+if(category === 'series') {
     const epCards = episodesListContainer.querySelectorAll('.episode-card');
     epCards.forEach(card => {
         const season = parseInt(card.querySelector('.ep-season-num').value) || 1;
@@ -630,12 +620,8 @@ if(category === 'series' || category === 'mxplayer' || category === 'primevideo'
             episodes.push({ season, episode, title: epTitle, streamUrl: epStreamUrl, downloads: epDls });
         }
     });
-    if (category === 'series' && episodes.length === 0) {
+    if (episodes.length === 0) {
         showErr('Please add at least one episode with download links for the Web Series.');
-        return;
-    }
-    if ((category === 'mxplayer' || category === 'primevideo') && episodes.length === 0 && !streamUrl) {
-        showErr('Please add at least one episode link or paste a Streaming Video Link.');
         return;
     }
 }
@@ -669,9 +655,9 @@ runProg(async ()=>{
         is_live:isLive,
         isLive:isLive,
         description:desc,
-        downloads:(category==='series'||category==='mxplayer'||category==='primevideo')?[]:dls,
+        downloads:(category==='series')?[]:dls,
         category,
-        episodes:(category==='series'||category==='mxplayer'||category==='primevideo')?episodes:[],
+        episodes:(category==='series')?episodes:[],
         uploadedBy:currentUser?.username||'admin',
         timestamp:new Date().toISOString()
     };

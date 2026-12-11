@@ -37,15 +37,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function detectOttPlatform(movie) {
-        const cat = (movie.category || "").toLowerCase();
         const url = ((movie.stream_url || movie.streamUrl || "") + " " + (movie.trailer || "")).toLowerCase();
 
-        if (cat === "primevideo" || url.includes("primevideo.com") || url.includes("amazon.")) {
-            return "Amazon Prime Video";
-        }
-        if (cat === "mxplayer" || url.includes("mxplayer.in")) {
-            return "MX Player";
-        }
         if (url.includes("netflix.com")) return "Netflix";
         if (url.includes("hotstar.com")) return "Disney+ Hotstar";
         if (url.includes("jiocinema.com")) return "JioCinema";
@@ -124,7 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 year: item.releaseDate ? item.releaseDate.slice(0, 4) : "—",
                 genre: item.primaryGenreName || "Movie",
                 language: item.country === "IND" ? "Hindi / Regional (India)" : "English / International",
-                ott: "Check Prime Video / MX Player / Official OTT"
+                ott: "Check Official OTT"
             }));
         } catch {
             return [];
