@@ -85,10 +85,10 @@
         .lhdr span{font-size:.72rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;}
         .btn-adrow{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);color:#38bdf8;border-radius:10px;font-size:.76rem;font-weight:600;cursor:pointer;font-family:Poppins,sans-serif;transition:all .25s;}
         .btn-adrow:hover{background:rgba(56,189,248,.22);color:#fff;}
-        .dlhdr{display:grid;grid-template-columns:1.5fr 1.5fr 1.5fr 1.5fr 2.5fr 2.5fr 36px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);}
+        .dlhdr{display:grid;grid-template-columns:1.5fr 1.5fr 1.5fr 1.5fr 3fr 36px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);}
         .dlhdr span{padding:7px 10px;font-size:.68rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;border-right:1px solid rgba(255,255,255,.05);}
         .dlhdr span:last-child{border-right:none;}
-        .dlrow{display:grid;grid-template-columns:1.5fr 1.5fr 1.5fr 1.5fr 2.5fr 2.5fr 36px;border-bottom:1px solid rgba(255,255,255,.05);align-items:stretch;}
+        .dlrow{display:grid;grid-template-columns:1.5fr 1.5fr 1.5fr 1.5fr 3fr 36px;border-bottom:1px solid rgba(255,255,255,.05);align-items:stretch;}
         .dlrow:last-child{border-bottom:none;}
         .dlc{border-right:1px solid rgba(255,255,255,.05);}
         .dlc:last-child{border-right:none;display:flex;align-items:center;justify-content:center;}
@@ -321,12 +321,12 @@
                 <div class="sdiv"><span><i class="fa-solid fa-download" style="color:#00f0ff;margin-right:5px;"></i>Download Links</span></div>
                 <div class="lsec">
                     <div class="lhdr">
-                        <span>One row per resolution &mdash; Magnet &amp; Direct links optional per row</span>
+                        <span>One row per resolution &mdash; Direct link per row</span>
                         <button type="button" class="btn-adrow" id="btn-addl"><i class="fa-solid fa-plus"></i> Add Row</button>
                     </div>
                     <div class="dlhdr">
                         <span>Resolution</span><span>Codec</span><span>Audio</span><span>Size</span>
-                        <span>🟡 Magnet</span><span>🔵 Direct URL</span><span></span>
+                        <span>🔵 Direct URL</span><span></span>
                     </div>
                     <div id="dlrows">
                         <div class="dlrow">
@@ -334,7 +334,6 @@
                             <div class="dlc"><input type="text" placeholder="x264" class="cf"></div>
                             <div class="dlc"><input type="text" placeholder="Tamil" class="af"></div>
                             <div class="dlc"><input type="text" placeholder="1.4 GB" class="sf"></div>
-                            <div class="dlc"><input type="text" placeholder="magnet:?xt=..." class="lf"></div>
                             <div class="dlc"><input type="text" placeholder="https://..." class="df"></div>
                             <div class="dlc"><button type="button" class="bdel" onclick="this.closest('.dlrow').remove()"><i class="fa-solid fa-trash-can"></i></button></div>
                         </div>
@@ -420,7 +419,7 @@ document.getElementById('bchg').addEventListener('click',()=>{hideP();pfile.valu
 ['dragenter','dragover'].forEach(ev=>pdrop.addEventListener(ev,e=>{e.preventDefault();pdrop.classList.add('dragover');}));
 ['dragleave','drop'].forEach(ev=>pdrop.addEventListener(ev,e=>{e.preventDefault();pdrop.classList.remove('dragover');if(ev==='drop'&&e.dataTransfer.files[0]){const f=e.dataTransfer.files[0];if(!f.type.startsWith('image/')){showErr('Only image files can be dropped.');return;}const r=new FileReader();r.onload=re=>showP(re.target.result);r.readAsDataURL(f);}}));
 const vinp=document.getElementById('f-video'),vfn=document.getElementById('vfn');vinp.addEventListener('change',()=>{const f=vinp.files[0];vfn.textContent=f?(f.name.length>26?f.name.substring(0,24)+'...':f.name):'';});
-const dlrows=document.getElementById('dlrows');document.getElementById('btn-addl').addEventListener('click',()=>{const row=document.createElement('div');row.className='dlrow';row.innerHTML='<div class="dlc"><input type="text" placeholder="1080p" class="rf"></div><div class="dlc"><input type="text" placeholder="x264" class="cf"></div><div class="dlc"><input type="text" placeholder="Tamil" class="af"></div><div class="dlc"><input type="text" placeholder="1.4 GB" class="sf"></div><div class="dlc"><input type="text" placeholder="magnet:?xt=..." class="lf"></div><div class="dlc"><input type="text" placeholder="https://..." class="df"></div><div class="dlc"><button type="button" class="bdel" onclick="this.closest(&apos;.dlrow&apos;).remove()"><i class="fa-solid fa-trash-can"></i></button></div>';dlrows.appendChild(row);row.querySelector('input').focus();});
+const dlrows=document.getElementById('dlrows');document.getElementById('btn-addl').addEventListener('click',()=>{const row=document.createElement('div');row.className='dlrow';row.innerHTML='<div class="dlc"><input type="text" placeholder="1080p" class="rf"></div><div class="dlc"><input type="text" placeholder="x264" class="cf"></div><div class="dlc"><input type="text" placeholder="Tamil" class="af"></div><div class="dlc"><input type="text" placeholder="1.4 GB" class="sf"></div><div class="dlc"><input type="text" placeholder="https://..." class="df"></div><div class="dlc"><button type="button" class="bdel" onclick="this.closest(&apos;.dlrow&apos;).remove()"><i class="fa-solid fa-trash-can"></i></button></div>';dlrows.appendChild(row);row.querySelector('input').focus();});
 
 // Category Switch & Episodes Manager logic
 const categorySelect = document.getElementById("f-category");
@@ -461,19 +460,14 @@ function addEpisodeRow(data = {}) {
                 <input type="text" class="finput ep-title" placeholder="e.g. Episode 1: Pilot" value="${data.title || ''}">
             </div>
         </div>
-
-        <div class="ffield" style="margin-bottom: 12px;">
-            <label class="flbl"><i class="fa-solid fa-circle-play" style="color: var(--accent-cyan);"></i> Episode Stream Video Link</label>
-            <input type="url" class="finput ep-stream-url" placeholder="Paste .m3u8, .mp4, or Embed URL..." value="${data.streamUrl || ''}" style="margin-bottom: 0;">
-        </div>
         
         <div style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <span style="font-size:0.75rem; font-weight:700; color:var(--accent-cyan);"><i class="fa-solid fa-download"></i> Episode Download Links</span>
                 <button type="button" class="btn-add-ep-dl" style="font-size: 0.72rem; padding: 4px 10px; background: rgba(0,240,255,0.1); border: 1px solid var(--accent-cyan); color: var(--accent-cyan); border-radius: 4px; cursor: pointer;"><i class="fa-solid fa-plus"></i> Add Link Row</button>
             </div>
-            <div class="ep-dl-headers" style="display: grid; grid-template-columns: 80px 70px 80px 70px 1fr 1fr; gap: 5px; font-size: 0.65rem; color: #8892a4; margin-bottom: 5px; padding: 0 5px;">
-                <span>Resolution</span><span>Codec</span><span>Audio</span><span>Size</span><span>Magnet Link</span><span>Direct URL</span>
+            <div class="ep-dl-headers" style="display: grid; grid-template-columns: 80px 70px 80px 70px 1fr 32px; gap: 5px; font-size: 0.65rem; color: #8892a4; margin-bottom: 5px; padding: 0 5px;">
+                <span>Resolution</span><span>Codec</span><span>Audio</span><span>Size</span><span>Direct URL</span><span></span>
             </div>
             <div class="ep-dl-rows-container" style="display:flex; flex-direction:column; gap:5px;">
                 <!-- Nested download rows here -->
@@ -505,13 +499,12 @@ function addEpisodeRow(data = {}) {
 function addEpisodeDlRow(container, dlData = {}) {
     const row = document.createElement("div");
     row.className = "ep-dl-row";
-    row.style.cssText = "display:grid; grid-template-columns: 80px 70px 80px 70px 1fr 1fr 32px; gap: 5px; align-items: center;";
+    row.style.cssText = "display:grid; grid-template-columns: 80px 70px 80px 70px 1fr 32px; gap: 5px; align-items: center;";
     row.innerHTML = `
         <input type="text" class="finput ep-dl-res" placeholder="1080p" value="${dlData.resolution || ''}" style="padding:5px; font-size:0.75rem; height:auto; margin-bottom: 0;">
         <input type="text" class="finput ep-dl-codec" placeholder="x264" value="${dlData.codec || ''}" style="padding:5px; font-size:0.75rem; height:auto; margin-bottom: 0;">
         <input type="text" class="finput ep-dl-audio" placeholder="Tamil" value="${dlData.audio || ''}" style="padding:5px; font-size:0.75rem; height:auto; margin-bottom: 0;">
         <input type="text" class="finput ep-dl-size" placeholder="1.4 GB" value="${dlData.size || ''}" style="padding:5px; font-size:0.75rem; height:auto; margin-bottom: 0;">
-        <input type="text" class="finput ep-dl-link" placeholder="magnet:?xt=..." value="${dlData.link || ''}" style="padding:5px; font-size:0.75rem; height:auto; margin-bottom: 0;">
         <input type="text" class="finput ep-dl-direct" placeholder="https://..." value="${dlData.directLink || ''}" style="padding:5px; font-size:0.75rem; height:auto; margin-bottom: 0;">
         <button type="button" class="bdel" onclick="this.closest('.ep-dl-row').remove()" style="padding: 5px; height: auto; margin-bottom: 0;"><i class="fa-solid fa-trash-can"></i></button>
     `;
@@ -591,7 +584,7 @@ if(!ok){showErr('Please fill in all required fields before uploading.');return;}
 const category=document.getElementById('f-category').value;
 const dls=[]; 
 if(category === 'movie') {
-    dlrows.querySelectorAll('.dlrow').forEach(r=>{const res=(r.querySelector('.rf')?.value||'').trim(),codec=(r.querySelector('.cf')?.value||'').trim(),audio=(r.querySelector('.af')?.value||'').trim(),size=(r.querySelector('.sf')?.value||'').trim(),link=(r.querySelector('.lf')?.value||'').trim(),direct=(r.querySelector('.df')?.value||'').trim();if(res&&(link||direct))dls.push({resolution:res,codec,audio,size,link,directLink:direct});});
+    dlrows.querySelectorAll('.dlrow').forEach(r=>{const res=(r.querySelector('.rf')?.value||'').trim(),codec=(r.querySelector('.cf')?.value||'').trim(),audio=(r.querySelector('.af')?.value||'').trim(),size=(r.querySelector('.sf')?.value||'').trim(),direct=(r.querySelector('.df')?.value||'').trim();if(res&&direct)dls.push({resolution:res,codec,audio,size,directLink:direct});});
 }
 
 const episodes=[];
@@ -601,7 +594,6 @@ if(category === 'series') {
         const season = parseInt(card.querySelector('.ep-season-num').value) || 1;
         const episode = parseInt(card.querySelector('.ep-episode-num').value) || 0;
         const epTitle = card.querySelector('.ep-title').value.trim();
-        const epStreamUrl = (card.querySelector('.ep-stream-url')?.value || '').trim();
         
         const epDls = [];
         card.querySelectorAll('.ep-dl-row').forEach(row => {
@@ -609,15 +601,14 @@ if(category === 'series') {
             const codec = row.querySelector('.ep-dl-codec').value.trim();
             const audio = row.querySelector('.ep-dl-audio').value.trim();
             const size = row.querySelector('.ep-dl-size').value.trim();
-            const link = row.querySelector('.ep-dl-link').value.trim();
             const direct = row.querySelector('.ep-dl-direct').value.trim();
-            if (res && (link || direct)) {
-                epDls.push({ resolution: res, codec, audio, size, link, directLink: direct });
+            if (res && direct) {
+                epDls.push({ resolution: res, codec, audio, size, directLink: direct });
             }
         });
         
-        if (episode && (epStreamUrl || epDls.length > 0)) {
-            episodes.push({ season, episode, title: epTitle, streamUrl: epStreamUrl, downloads: epDls });
+        if (episode && epDls.length > 0) {
+            episodes.push({ season, episode, title: epTitle, downloads: epDls });
         }
     });
     if (episodes.length === 0) {
@@ -697,7 +688,7 @@ document.getElementById('brst').addEventListener('click',()=>{
     hideAlerts();
     document.querySelectorAll('.finput').forEach(el=>el.classList.remove('inv'));
     document.querySelectorAll('.ferr').forEach(el=>el.style.display='none');
-    dlrows.innerHTML='<div class="dlrow"><div class="dlc"><input type="text" placeholder="1080p" class="rf"></div><div class="dlc"><input type="text" placeholder="x264" class="cf"></div><div class="dlc"><input type="text" placeholder="Tamil" class="af"></div><div class="dlc"><input type="text" placeholder="1.4 GB" class="sf"></div><div class="dlc"><input type="text" placeholder="magnet:?xt=..." class="lf"></div><div class="dlc"><input type="text" placeholder="https://..." class="df"></div><div class="dlc"><button type="button" class="bdel" onclick="this.closest(&apos;.dlrow&apos;).remove()"><i class="fa-solid fa-trash-can"></i></button></div></div>';
+    dlrows.innerHTML='<div class="dlrow"><div class="dlc"><input type="text" placeholder="1080p" class="rf"></div><div class="dlc"><input type="text" placeholder="x264" class="cf"></div><div class="dlc"><input type="text" placeholder="Tamil" class="af"></div><div class="dlc"><input type="text" placeholder="1.4 GB" class="sf"></div><div class="dlc"><input type="text" placeholder="https://..." class="df"></div><div class="dlc"><button type="button" class="bdel" onclick="this.closest(&apos;.dlrow&apos;).remove()"><i class="fa-solid fa-trash-can"></i></button></div></div>';
     const btn=document.getElementById('bsub');
     btn.disabled=false;
     btn.innerHTML='<i class="fa-solid fa-cloud-arrow-up"></i> Upload Movie';

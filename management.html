@@ -489,7 +489,7 @@
                     <div id="em-links-container">
                         <!-- Link rows rendered dynamically -->
                     </div>
-                    <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 6px;">Each row: Resolution, Codec, Audio, Size, Magnet Link, Direct Link</div>
+                    <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 6px;">Each row: Resolution, Codec, Audio, Size, Direct Link</div>
                 </div>
 
                 <!-- Series Episodes Section -->
@@ -755,13 +755,12 @@
         function addLinkRow(container, dl) {
             const row = document.createElement("div");
             row.className = "dl-edit-row";
-            row.style.cssText = "display:grid;grid-template-columns:80px 70px 80px 70px 1fr 1fr 32px;gap:5px;margin-bottom:6px;align-items:center;";
+            row.style.cssText = "display:grid;grid-template-columns:80px 70px 80px 70px 1fr 32px;gap:5px;margin-bottom:6px;align-items:center;";
             row.innerHTML = `
                 <input type="text" class="em-inp em-dl-res" placeholder="1080p" value="${dl.resolution||''}" style="padding:5px 8px;font-size:0.73rem;">
                 <input type="text" class="em-inp em-dl-codec" placeholder="x264" value="${dl.codec||''}" style="padding:5px 8px;font-size:0.73rem;">
                 <input type="text" class="em-inp em-dl-audio" placeholder="Tamil" value="${dl.audio||''}" style="padding:5px 8px;font-size:0.73rem;">
                 <input type="text" class="em-inp em-dl-size" placeholder="1.4 GB" value="${dl.size||''}" style="padding:5px 8px;font-size:0.73rem;">
-                <input type="text" class="em-inp em-dl-link" placeholder="magnet:?xt=..." value="${dl.link||''}" style="padding:5px 8px;font-size:0.73rem;">
                 <input type="text" class="em-inp em-dl-direct" placeholder="https://..." value="${dl.directLink||''}" style="padding:5px 8px;font-size:0.73rem;">
                 <button type="button" onclick="this.closest('.dl-edit-row').remove()" style="padding:5px;background:rgba(255,74,96,0.12);border:1px solid rgba(255,74,96,0.3);color:#ff4a60;border-radius:6px;cursor:pointer;font-size:0.75rem;"><i class="fa-solid fa-trash-can"></i></button>
             `;
@@ -841,13 +840,12 @@
         function addEmEpisodeDlRow(container, dl = {}) {
             const row = document.createElement("div");
             row.className = "em-ep-dl-row";
-            row.style.cssText = "display:grid; grid-template-columns: 80px 70px 80px 70px 1fr 1fr 28px; gap: 4px; align-items: center;";
+            row.style.cssText = "display:grid; grid-template-columns: 80px 70px 80px 70px 1fr 28px; gap: 4px; align-items: center;";
             row.innerHTML = `
                 <input type="text" class="em-inp em-ep-dl-res" placeholder="1080p" value="${dl.resolution || ''}" style="padding:4px; font-size:0.7rem; height:auto; margin-bottom: 0;">
                 <input type="text" class="em-inp em-ep-dl-codec" placeholder="x264" value="${dl.codec || ''}" style="padding:4px; font-size:0.7rem; height:auto; margin-bottom: 0;">
                 <input type="text" class="em-inp em-ep-dl-audio" placeholder="Tamil" value="${dl.audio || ''}" style="padding:4px; font-size:0.7rem; height:auto; margin-bottom: 0;">
                 <input type="text" class="em-inp em-ep-dl-size" placeholder="1.4 GB" value="${dl.size || ''}" style="padding:4px; font-size:0.7rem; height:auto; margin-bottom: 0;">
-                <input type="text" class="em-inp em-ep-dl-link" placeholder="magnet:?xt=..." value="${dl.link || ''}" style="padding:4px; font-size:0.7rem; height:auto; margin-bottom: 0;">
                 <input type="text" class="em-inp em-ep-dl-direct" placeholder="https://..." value="${dl.directLink || ''}" style="padding:4px; font-size:0.7rem; height:auto; margin-bottom: 0;">
                 <button type="button" onclick="this.closest('.em-ep-dl-row').remove()" style="padding: 4px; height: auto; margin-bottom: 0; background:rgba(255,74,96,0.12); border:1px solid rgba(255,74,96,0.3); color:#ff4a60; border-radius:4px; cursor:pointer;"><i class="fa-solid fa-trash-can"></i></button>
             `;
@@ -924,10 +922,9 @@
                         const codec = row.querySelector('.em-ep-dl-codec').value.trim();
                         const audio = row.querySelector('.em-ep-dl-audio').value.trim();
                         const size = row.querySelector('.em-ep-dl-size').value.trim();
-                        const link = row.querySelector('.em-ep-dl-link').value.trim();
                         const direct = row.querySelector('.em-ep-dl-direct').value.trim();
-                        if (res && (link || direct)) {
-                            epDls.push({ resolution: res, codec, audio, size, link, directLink: direct });
+                        if (res && direct) {
+                            epDls.push({ resolution: res, codec, audio, size, directLink: direct });
                         }
                     });
                     if (episode) {
@@ -945,9 +942,8 @@
                     const codec  = row.querySelector(".em-dl-codec").value.trim();
                     const audio  = row.querySelector(".em-dl-audio").value.trim();
                     const size   = row.querySelector(".em-dl-size").value.trim();
-                    const link   = row.querySelector(".em-dl-link").value.trim();
                     const direct = row.querySelector(".em-dl-direct").value.trim();
-                    if (res && (link || direct)) newDls.push({ resolution: res, codec, audio, size, link, directLink: direct });
+                    if (res && direct) newDls.push({ resolution: res, codec, audio, size, directLink: direct });
                 });
                 movies[idx].downloads = newDls;
                 movies[idx].episodes = [];

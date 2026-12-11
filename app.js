@@ -517,17 +517,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     streamLabel = `Direct Movie Stream (${best.resolution || "HD"})`;
                 }
             }
-            // 3. Fall back to magnet
-            if (!streamSrc && movie.downloads && movie.downloads.length > 0) {
-                const magnetRow = movie.downloads.find(dl => dl.link && dl.link.trim().startsWith("magnet:"));
-                if (magnetRow) {
-                    streamSrc = magnetRow.link.trim();
-                    streamLabel = `Torrent Movie Stream (${magnetRow.resolution || "HD"})`;
-                    isMagnet = "true";
-                }
-            }
-
-            playerStartOverlay.dataset.isMagnet = isMagnet;
+            playerStartOverlay.dataset.isMagnet = "false";
             playerStartOverlay.dataset.isYouTube = isYouTube;
             playerStartOverlay.dataset.isHls = isHls;
             playerStartOverlay.dataset.isEmbed = isEmbed;
@@ -684,7 +674,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 } else {
                     downloads.forEach(dl => {
                         const tr = document.createElement("tr");
-                        const hasMagnet = dl.link && dl.link.trim();
                         const hasDirect = dl.directLink && dl.directLink.trim();
                         tr.innerHTML = `
                             <td><strong>${dl.resolution}</strong></td>
@@ -692,9 +681,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             <td><span class="type-pill">${dl.audio || movie.languages.join(" + ")}</span></td>
                             <td><strong>${dl.size}</strong></td>
                             <td style="white-space: nowrap;">
-                                ${hasMagnet ? `<button class="dl-btn" data-link="${dl.link}" style="margin-right: 6px;"><i class="fa-solid fa-magnet"></i> Magnet</button>` : ""}
                                 ${hasDirect ? `<button class="direct-dl-btn" data-link="${dl.directLink}" style="background: rgba(10,255,235,0.12); color: var(--accent-cyan); border: 1px solid rgba(10,255,235,0.3); padding: 5px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: background 0.2s;"><i class="fa-solid fa-download"></i> Direct</button>` : ""}
-                                ${hasMagnet ? `<button class="copy-btn" data-link="${dl.link}" style="margin-left: 4px;"><i class="fa-solid fa-link"></i></button>` : ""}
                             </td>
                         `;
                         dlList.appendChild(tr);
@@ -708,24 +695,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 let epIsMagnet = "false";
                 let epIsYouTube = "false";
                 let epYoutubeId = "";
-                
-                // 0. Check direct episode streamUrl (HLS / MP4 / Embed)
-                if (ep.streamUrl && ep.streamUrl.trim().startsWith("http")) {
-                    epStreamSrc = normalizeStreamUrl(ep.streamUrl.trim());
-                    epStreamLabel = `S${ep.season}E${ep.episode} • Stream Server`;
-                    const ytId = getYouTubeId(epStreamSrc);
-                    if (ytId) {
-                        epIsYouTube = "true";
-                        epYoutubeId = ytId;
-                    }
-                }
 
                 // 1. Check direct link
                 const resOrder = ["2160p", "4k", "1080p", "720p", "480p", "360p"];
                 let best = null;
                 let bestScore = 999;
                 const downloads = ep.downloads || [];
-                if (!epStreamSrc) downloads.forEach(dl => {
+                downloads.forEach(dl => {
                     if (dl.directLink && dl.directLink.trim() && dl.directLink.trim().startsWith("http")) {
                         const res = (dl.resolution || "").toLowerCase();
                         let score = resOrder.findIndex(r => res.includes(r));
@@ -740,14 +716,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (best) {
                     epStreamSrc = best.directLink.trim();
                     epStreamLabel = `Episode Stream (${best.resolution || "HD"})`;
-                } else {
-                    // Fallback to magnet
-                    const magnetRow = downloads.find(dl => dl.link && dl.link.trim().startsWith("magnet:"));
-                    if (magnetRow) {
-                        epStreamSrc = magnetRow.link.trim();
-                        epStreamLabel = `Torrent Episode Stream (${magnetRow.resolution || "HD"})`;
-                        epIsMagnet = "true";
-                    }
                 }
                 
                 // If no stream link, check YouTube trailer
@@ -814,7 +782,6 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 downloads.forEach(dl => {
                     const tr = document.createElement("tr");
-                    const hasMagnet = dl.link && dl.link.trim();
                     const hasDirect = dl.directLink && dl.directLink.trim();
                     tr.innerHTML = `
                         <td><strong>${dl.resolution}</strong></td>
@@ -822,9 +789,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         <td><span class="type-pill">${dl.audio || movie.audio || "—"}</span></td>
                         <td><strong>${dl.size}</strong></td>
                         <td style="white-space: nowrap;">
-                            ${hasMagnet ? `<button class="dl-btn" data-link="${dl.link}" style="margin-right: 6px;"><i class="fa-solid fa-magnet"></i> Magnet</button>` : ""}
                             ${hasDirect ? `<button class="direct-dl-btn" data-link="${dl.directLink}" style="background: rgba(10,255,235,0.12); color: var(--accent-cyan); border: 1px solid rgba(10,255,235,0.3); padding: 5px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: background 0.2s;"><i class="fa-solid fa-download"></i> Direct</button>` : ""}
-                            ${hasMagnet ? `<button class="copy-btn" data-link="${dl.link}" style="margin-left: 4px;"><i class="fa-solid fa-link"></i></button>` : ""}
                         </td>
                     `;
                     dlList.appendChild(tr);
@@ -946,56 +911,9 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // Handle clicks inside download table (Magnet / Copy)
+    // Handle clicks inside download table (Direct Download)
     document.getElementById("modal-downloads-list").addEventListener("click", (e) => {
         const target = e.target;
-        
-        // Magnet Button Simulation
-        if (target.classList.contains("dl-btn") || target.closest(".dl-btn")) {
-            const btn = target.classList.contains("dl-btn") ? target : target.closest(".dl-btn");
-            const originalText = btn.innerHTML;
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Downloading...`;
-            btn.disabled = true;
-
-            if (activeMovie) {
-                let dlHistory = [];
-                try { dlHistory = JSON.parse(safeStorage.getItem("downloads_history") || "[]"); } catch(e){}
-                if (!dlHistory.some(d => d.id === activeMovie.id)) {
-                    dlHistory.push({ id: activeMovie.id, title: activeMovie.title, year: activeMovie.year, poster: activeMovie.poster, timestamp: new Date().toISOString() });
-                    safeStorage.setItem("downloads_history", JSON.stringify(dlHistory));
-                }
-            }
-
-            setTimeout(() => {
-                btn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Torrent Added`;
-                btn.style.background = "var(--accent-cyan)";
-                btn.style.boxShadow = "0 0 10px var(--accent-cyan-glow)";
-                
-                // Copy magnet link anyway to clipboard
-                const link = btn.getAttribute("data-link");
-                navigator.clipboard.writeText(link);
-                
-                // Show notification toast
-                showToast("Torrent added! Magnet link copied to clipboard.");
-                
-                setTimeout(() => {
-                    btn.innerHTML = originalText;
-                    btn.style.background = "var(--accent-green)";
-                    btn.style.boxShadow = "none";
-                    btn.disabled = false;
-                }, 3000);
-            }, 1200);
-        }
-
-        // Copy button Link
-        if (target.classList.contains("copy-btn") || target.closest(".copy-btn")) {
-            const btn = target.classList.contains("copy-btn") ? target : target.closest(".copy-btn");
-            const link = btn.getAttribute("data-link");
-            
-            navigator.clipboard.writeText(link).then(() => {
-                showToast("Magnet link copied to clipboard!");
-            });
-        }
 
         // Direct Download button — opens URL in new tab
         if (target.classList.contains("direct-dl-btn") || target.closest(".direct-dl-btn")) {
