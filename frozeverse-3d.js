@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -165,10 +167,15 @@ function initHeroModel() {
         powerPreference: "high-performance"
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
 
     const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x030711, 0.03);
+
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-    camera.position.set(0, 0.15, 7.2);
+    camera.position.set(0, 0.25, 7.6);
 
     function resizeHero() {
         const rect = container.getBoundingClientRect();
@@ -181,25 +188,43 @@ function initHeroModel() {
     resizeHero();
     window.addEventListener("resize", resizeHero);
 
-    // Lighting
-    const ambient = new THREE.AmbientLight(0x9beeff, 0.75);
+    // OrbitControls for smooth drag, zoom, and touch
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.enablePan = false;
+    controls.minDistance = 4.6;
+    controls.maxDistance = 11.5;
+    controls.autoRotate = !prefersReducedMotion;
+    controls.autoRotateSpeed = 0.65;
+
+    // Cinematic Lighting
+    const ambient = new THREE.AmbientLight(0x88b4e6, 1.35);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0x00e5ff, 2.4);
+    const keyLight = new THREE.DirectionalLight(0x00e5ff, 3.0);
     keyLight.position.set(5, 6, 5);
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0xff2d95, 3.2, 18);
+    const rimLight = new THREE.PointLight(0xff2d95, 18, 18);
     rimLight.position.set(-4.5, -2.5, 3.5);
     scene.add(rimLight);
 
-    const topLight = new THREE.PointLight(0x8b5cf6, 2.5, 16);
+    const topLight = new THREE.PointLight(0x8b5cf6, 16, 16);
     topLight.position.set(0, 5, -3);
     scene.add(topLight);
+
+    const backLight = new THREE.PointLight(0x00ffff, 14, 14);
+    backLight.position.set(0, 0, -4);
+    scene.add(backLight);
 
     // Master Group
     const coreGroup = new THREE.Group();
     scene.add(coreGroup);
+
+    // Procedural fallback group (shown while GLB loads or if GLB is unavailable)
+    const fallbackGroup = new THREE.Group();
+    coreGroup.add(fallbackGroup);
 
     // Outer Ice Crystal Shell
     const shellGeo = new THREE.IcosahedronGeometry(1.45, 1);
@@ -216,7 +241,7 @@ function initHeroModel() {
         flatShading: true
     });
     const shellMesh = new THREE.Mesh(shellGeo, shellMat);
-    coreGroup.add(shellMesh);
+    fallbackGroup.add(shellMesh);
 
     // Cyber Wireframe Cage
     const wireGeo = new THREE.IcosahedronGeometry(1.62, 1);
@@ -227,7 +252,7 @@ function initHeroModel() {
         opacity: 0.28
     });
     const wireMesh = new THREE.Mesh(wireGeo, wireMat);
-    coreGroup.add(wireMesh);
+    fallbackGroup.add(wireMesh);
 
     // Inner Glowing Energy Core
     const innerGeo = new THREE.OctahedronGeometry(0.76, 0);
@@ -239,7 +264,7 @@ function initHeroModel() {
         metalness: 0.8
     });
     const innerMesh = new THREE.Mesh(innerGeo, innerMat);
-    coreGroup.add(innerMesh);
+    fallbackGroup.add(innerMesh);
 
     // Orbiting Holographic Cinema Rings
     const rings = [];
@@ -260,7 +285,7 @@ function initHeroModel() {
         });
         const rMesh = new THREE.Mesh(rGeo, rMat);
         rMesh.rotation.set(cfg.rotX, cfg.rotY, 0);
-        coreGroup.add(rMesh);
+        fallbackGroup.add(rMesh);
         rings.push(rMesh);
     });
 
@@ -288,35 +313,68 @@ function initHeroModel() {
         shard.rotation.set(i, i * 0.5, 0);
         shardsGroup.add(shard);
     }
-    coreGroup.add(shardsGroup);
+    fallbackGroup.add(shardsGroup);
 
-    // Interactive Drag & Burst State
-    let isDragging = false;
-    let prevX = 0;
-    let prevY = 0;
-    let targetRotX = 0.15;
-    let targetRotY = 0;
+    // Blender GLB Model Integration
+    let glbModel = null;
+    const glbParts = {
+        ring1: null,
+        ring2: null,
+        ring3: null,
+        core: null,
+        cage: null,
+        glass: null,
+        moviePanels: null
+    };
+
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.load(
+        "./3d/models/cinematic-portal.glb",
+        (gltf) => {
+            glbModel = gltf.scene;
+            glbModel.scale.setScalar(1.08);
+            glbModel.position.set(0, 0.15, 0);
+
+            glbParts.ring1 = glbModel.getObjectByName("OrbitalRing_1");
+            glbParts.ring2 = glbModel.getObjectByName("OrbitalRing_2");
+            glbParts.ring3 = glbModel.getObjectByName("OrbitalRing_3");
+            glbParts.core = glbModel.getObjectByName("Portal_InnerEnergyCore");
+            glbParts.cage = glbModel.getObjectByName("Portal_EnergyCage");
+            glbParts.glass = glbModel.getObjectByName("Portal_GlassShell");
+            glbParts.moviePanels = glbModel.getObjectByName("MoviePanels_Group");
+
+            fallbackGroup.visible = false;
+            coreGroup.add(glbModel);
+            console.log("Blender GLB model loaded successfully: cinematic-portal.glb");
+        },
+        undefined,
+        (err) => {
+            console.warn("GLB model unavailable, keeping procedural 3D portal:", err);
+        }
+    );
+
+    // Subtle mouse parallax & burst state
+    let pointerX = 0;
+    let pointerY = 0;
     let burstEnergy = 0;
+    let isHeroVisible = true;
 
-    container.addEventListener("pointerdown", (e) => {
-        isDragging = true;
-        prevX = e.clientX;
-        prevY = e.clientY;
-    });
-
-    window.addEventListener("pointermove", (e) => {
-        if (!isDragging) return;
-        const dx = e.clientX - prevX;
-        const dy = e.clientY - prevY;
-        targetRotY += dx * 0.008;
-        targetRotX = Math.max(-1.1, Math.min(1.1, targetRotX + dy * 0.008));
-        prevX = e.clientX;
-        prevY = e.clientY;
+    container.addEventListener("pointermove", (e) => {
+        const rect = container.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
     }, { passive: true });
 
-    window.addEventListener("pointerup", () => {
-        isDragging = false;
-    });
+    if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(
+            (entries) => {
+                isHeroVisible = entries[0]?.isIntersecting ?? true;
+            },
+            { threshold: 0.05 }
+        );
+        io.observe(container);
+    }
 
     function triggerBurst() {
         burstEnergy = 1.0;
@@ -327,6 +385,8 @@ function initHeroModel() {
     return {
         triggerBurst,
         render(elapsed) {
+            if (!isHeroVisible) return;
+
             if (burstEnergy > 0.001) {
                 burstEnergy *= 0.94;
             } else {
@@ -334,30 +394,58 @@ function initHeroModel() {
             }
 
             if (!prefersReducedMotion) {
-                if (!isDragging) {
-                    targetRotY += 0.004 + burstEnergy * 0.06;
+                coreGroup.position.y = Math.sin(elapsed * 1.4) * 0.12;
+                coreGroup.rotation.x += (pointerY * 0.12 - coreGroup.rotation.x) * 0.05;
+                coreGroup.rotation.z += (-pointerX * 0.08 - coreGroup.rotation.z) * 0.05;
+
+                if (glbModel) {
+                    const pulseScale = 1 + Math.sin(elapsed * 2.6) * 0.05 + burstEnergy * 0.28;
+                    if (glbParts.core) {
+                        glbParts.core.rotation.y = -elapsed * 0.7;
+                        glbParts.core.scale.setScalar(pulseScale);
+                    }
+                    if (glbParts.cage) {
+                        glbParts.cage.rotation.y = elapsed * 0.4;
+                        glbParts.cage.rotation.z = elapsed * 0.25;
+                    }
+                    if (glbParts.glass) {
+                        glbParts.glass.rotation.y = elapsed * 0.12;
+                    }
+                    if (glbParts.ring1) {
+                        glbParts.ring1.rotation.z += 0.006 * (1 + burstEnergy * 6);
+                        glbParts.ring1.scale.setScalar(1 + burstEnergy * 0.12);
+                    }
+                    if (glbParts.ring2) {
+                        glbParts.ring2.rotation.y += 0.005 * (1 + burstEnergy * 6);
+                        glbParts.ring2.scale.setScalar(1 + burstEnergy * 0.15);
+                    }
+                    if (glbParts.ring3) {
+                        glbParts.ring3.rotation.x += 0.004 * (1 + burstEnergy * 6);
+                        glbParts.ring3.scale.setScalar(1 + burstEnergy * 0.18);
+                    }
+                    if (glbParts.moviePanels) {
+                        glbParts.moviePanels.rotation.y = elapsed * 0.18;
+                    }
+                } else {
+                    shellMesh.rotation.y = elapsed * 0.25;
+                    wireMesh.rotation.y = -elapsed * 0.18;
+                    innerMesh.rotation.y = -elapsed * 0.9;
+                    innerMesh.rotation.z = elapsed * 0.6;
+
+                    const pulseScale = 1 + Math.sin(elapsed * 2.8) * 0.06 + burstEnergy * 0.35;
+                    innerMesh.scale.setScalar(pulseScale);
+                    innerMat.emissiveIntensity = 2.0 + burstEnergy * 3.5;
+
+                    rings.forEach((ring, idx) => {
+                        ring.rotation.z += (0.005 + idx * 0.003) * (1 + burstEnergy * 6);
+                        ring.scale.setScalar(1 + burstEnergy * (0.14 + idx * 0.05));
+                    });
+
+                    shardsGroup.rotation.y = elapsed * 0.35;
                 }
-                coreGroup.rotation.y += (targetRotY - coreGroup.rotation.y) * 0.08;
-                coreGroup.rotation.x += (targetRotX - coreGroup.rotation.x) * 0.08;
-                coreGroup.position.y = Math.sin(elapsed * 1.4) * 0.14;
-
-                shellMesh.rotation.y = elapsed * 0.25;
-                wireMesh.rotation.y = -elapsed * 0.18;
-                innerMesh.rotation.y = -elapsed * 0.9;
-                innerMesh.rotation.z = elapsed * 0.6;
-
-                const pulseScale = 1 + Math.sin(elapsed * 2.8) * 0.06 + burstEnergy * 0.35;
-                innerMesh.scale.setScalar(pulseScale);
-                innerMat.emissiveIntensity = 2.0 + burstEnergy * 3.5;
-
-                rings.forEach((ring, idx) => {
-                    ring.rotation.z += (0.005 + idx * 0.003) * (1 + burstEnergy * 6);
-                    ring.scale.setScalar(1 + burstEnergy * (0.14 + idx * 0.05));
-                });
-
-                shardsGroup.rotation.y = elapsed * 0.35;
             }
 
+            controls.update();
             renderer.render(scene, camera);
         }
     };
