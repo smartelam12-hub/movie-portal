@@ -1706,11 +1706,6 @@ document.addEventListener("DOMContentLoaded", () => {
     updateAuthUI();
 
     // -------------------------------------------------------------
-    // INITIAL PAGE LOAD RENDERING
-    // -------------------------------------------------------------
-    renderCatalog();
-
-    // -------------------------------------------------------------
     // GITHUB CLOUD SYNC — auto-load for ALL visitors (no login)
     // -------------------------------------------------------------
     async function loadFromGitHub() {
@@ -2085,6 +2080,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const target = movies.find(m => String(m.id) === String(movieId));
         if (target) openMovieDetails(target);
     };
+
+    // Render initial catalog after all helpers/state are initialized
+    renderCatalog();
 
     // Initialize site views & reactions, and load Supabase catalog
     initSiteViews();
