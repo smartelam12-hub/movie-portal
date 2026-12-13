@@ -281,6 +281,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         <span class="card-meta-lang">${movie.languages.join(" + ")}</span>
                         <span>${isLive ? 'LIVE STREAM' : ((movie.downloads && movie.downloads[0]) ? movie.downloads[0].resolution : (movie.episodes && movie.episodes.length ? movie.episodes.length + ' Episodes' : 'HD'))}</span>
                     </div>
+                    <div class="card-engagement-row" data-card-engagement="${movie.id}">${getCardEngagementHtml(movie.id)}</div>
                 </div>
             `;
 
@@ -566,6 +567,10 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("modal-director").textContent = movie.director;
         document.getElementById("modal-cast").textContent = movie.cast;
         document.getElementById("modal-description").textContent = movie.description;
+
+        // Render reactions & comments for this content
+        renderModalReactions(movie.id);
+        loadAndRenderComments(movie.id);
 
         // Badges mapping
         const badgeContainer = document.getElementById("modal-badge-container");
@@ -1783,6 +1788,297 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // -------------------------------------------------------------
+    // SITE VIEWS, CONTENT REACTIONS & COMMENTS
+    // -------------------------------------------------------------
+    const REACTION_TYPES = [
+        { key: "like", emoji: "👍" },
+        { key: "love", emoji: "❤️" },
+        { key: "fire", emoji: "🔥" },
+        { key: "wow", emoji: "😮" },
+        { key: "haha", emoji: "😂" }
+    ];
+
+    function escapeHtml(str) {
+        return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function getVisitorId() {
+        let vid = safeStorage.getItem("mt_visitor_id");
+        if (!vid) {
+            vid = "v_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+            safeStorage.setItem("mt_visitor_id", vid);
+        }
+        return vid;
+    }
+
+    const visitorId = getVisitorId();
+    const reactionsMap = {}; // movieId -> { counts: { like, love, fire, wow, haha }, userReaction: string|null }
+
+    function ensureReactionEntry(movieId) {
+        const key = String(movieId);
+        if (!reactionsMap[key]) {
+            reactionsMap[key] = {
+                counts: { like: 0, love: 0, fire: 0, wow: 0, haha: 0 },
+                userReaction: null
+            };
+        }
+        return reactionsMap[key];
+    }
+
+    function getCardEngagementHtml(movieId) {
+        const entry = ensureReactionEntry(movieId);
+        const total = Object.values(entry.counts).reduce((sum, n) => sum + n, 0);
+        const topEmojis = REACTION_TYPES
+            .filter(r => entry.counts[r.key] > 0)
+            .sort((a, b) => entry.counts[b.key] - entry.counts[a.key])
+            .slice(0, 3)
+            .map(r => r.emoji)
+            .join("");
+
+        if (total > 0) {
+            return `<span class="card-react-pill">${topEmojis} ${total}</span><span class="card-comment-hint"><i class="fa-regular fa-comment"></i> Comment</span>`;
+        }
+        return `<span class="card-react-hint"><i class="fa-regular fa-face-smile"></i> React</span><span class="card-comment-hint"><i class="fa-regular fa-comment"></i> Comment</span>`;
+    }
+
+    function updateCardEngagementBadge(movieId) {
+        const el = document.querySelector(`.card-engagement-row[data-card-engagement="${movieId}"]`);
+        if (el) el.innerHTML = getCardEngagementHtml(movieId);
+    }
+
+    function saveLocalReactions() {
+        try {
+            safeStorage.setItem("mt_reactions_local", JSON.stringify(reactionsMap));
+        } catch (_) {}
+    }
+
+    function loadLocalReactions() {
+        try {
+            const raw = safeStorage.getItem("mt_reactions_local");
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+                Object.keys(parsed).forEach(k => {
+                    reactionsMap[k] = parsed[k];
+                });
+            }
+        } catch (_) {}
+    }
+
+    async function loadAllReactions() {
+        loadLocalReactions();
+        if (typeof SupabaseSync !== "undefined") {
+            const rows = await SupabaseSync.loadAllReactions();
+            if (Array.isArray(rows)) {
+                Object.keys(reactionsMap).forEach(k => delete reactionsMap[k]);
+                rows.forEach(row => {
+                    const entry = ensureReactionEntry(row.movie_id);
+                    if (entry.counts[row.reaction_type] !== undefined) {
+                        entry.counts[row.reaction_type] += 1;
+                    }
+                    if (row.visitor_id === visitorId) {
+                        entry.userReaction = row.reaction_type;
+                    }
+                });
+                saveLocalReactions();
+            }
+        }
+        document.querySelectorAll(".card-engagement-row[data-card-engagement]").forEach(el => {
+            el.innerHTML = getCardEngagementHtml(el.getAttribute("data-card-engagement"));
+        });
+        if (activeMovie) renderModalReactions(activeMovie.id);
+    }
+
+    function renderModalReactions(movieId) {
+        const entry = ensureReactionEntry(movieId);
+        const total = Object.values(entry.counts).reduce((sum, n) => sum + n, 0);
+        const totalEl = document.getElementById("modal-reactions-total");
+        if (totalEl) {
+            totalEl.textContent = `${total} reaction${total === 1 ? "" : "s"}`;
+        }
+        document.querySelectorAll("#modal-reactions-bar .reaction-btn").forEach(btn => {
+            const type = btn.getAttribute("data-reaction");
+            const countEl = btn.querySelector(`.reaction-count[data-count-for="${type}"]`);
+            if (countEl) countEl.textContent = entry.counts[type] || 0;
+            btn.classList.toggle("active", entry.userReaction === type);
+        });
+    }
+
+    const reactionsBar = document.getElementById("modal-reactions-bar");
+    if (reactionsBar) {
+        reactionsBar.addEventListener("click", async (e) => {
+            const btn = e.target.closest(".reaction-btn");
+            if (!btn || !activeMovie) return;
+            const clickedType = btn.getAttribute("data-reaction");
+            const entry = ensureReactionEntry(activeMovie.id);
+            const prevType = entry.userReaction;
+            const nextType = prevType === clickedType ? null : clickedType;
+
+            if (prevType && entry.counts[prevType] > 0) {
+                entry.counts[prevType] -= 1;
+            }
+            if (nextType) {
+                entry.counts[nextType] = (entry.counts[nextType] || 0) + 1;
+            }
+            entry.userReaction = nextType;
+
+            saveLocalReactions();
+            renderModalReactions(activeMovie.id);
+            updateCardEngagementBadge(activeMovie.id);
+
+            if (typeof SupabaseSync !== "undefined") {
+                await SupabaseSync.setReaction(activeMovie.id, visitorId, nextType);
+            }
+        });
+    }
+
+    function formatCommentTime(iso) {
+        if (!iso) return "Just now";
+        const diffSec = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+        if (Number.isNaN(diffSec) || diffSec < 60) return "Just now";
+        if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+        if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+        if (diffSec < 604800) return `${Math.floor(diffSec / 86400)}d ago`;
+        return new Date(iso).toLocaleDateString();
+    }
+
+    function getLocalComments(movieId) {
+        try {
+            const raw = safeStorage.getItem(`mt_comments_local_${movieId}`);
+            return raw ? JSON.parse(raw) : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function saveLocalComments(movieId, list) {
+        try {
+            safeStorage.setItem(`mt_comments_local_${movieId}`, JSON.stringify(list));
+        } catch (_) {}
+    }
+
+    function renderCommentsList(comments) {
+        const listEl = document.getElementById("modal-comments-list");
+        const countEl = document.getElementById("modal-comments-count");
+        if (countEl) countEl.textContent = String(comments.length);
+        if (!listEl) return;
+
+        if (!comments.length) {
+            listEl.innerHTML = `<div class="comments-empty">No comments yet. Be the first to comment!</div>`;
+            return;
+        }
+
+        listEl.innerHTML = comments.map(c => `
+            <div class="comment-item">
+                <div class="comment-item-header">
+                    <span class="comment-author"><i class="fa-solid fa-circle-user"></i> ${escapeHtml(c.author_name || "Guest")}</span>
+                    <span class="comment-time">${escapeHtml(formatCommentTime(c.created_at))}</span>
+                </div>
+                <p class="comment-body">${escapeHtml(c.comment_text)}</p>
+            </div>
+        `).join("");
+    }
+
+    async function loadAndRenderComments(movieId) {
+        const authorInput = document.getElementById("comment-author-input");
+        if (authorInput && !authorInput.value.trim()) {
+            const savedAuthor = safeStorage.getItem("mt_comment_author") || (currentUser && currentUser.name) || "";
+            if (savedAuthor) authorInput.value = savedAuthor;
+        }
+
+        const listEl = document.getElementById("modal-comments-list");
+        if (listEl) listEl.innerHTML = `<div class="comments-empty">Loading comments...</div>`;
+
+        let comments = null;
+        if (typeof SupabaseSync !== "undefined") {
+            comments = await SupabaseSync.loadComments(movieId);
+        }
+        if (Array.isArray(comments)) {
+            saveLocalComments(movieId, comments);
+        } else {
+            comments = getLocalComments(movieId);
+        }
+        renderCommentsList(comments);
+    }
+
+    const commentForm = document.getElementById("modal-comment-form");
+    if (commentForm) {
+        commentForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!activeMovie) return;
+            const authorInput = document.getElementById("comment-author-input");
+            const textInput = document.getElementById("comment-text-input");
+            const submitBtn = document.getElementById("comment-submit-btn");
+
+            const commentText = (textInput ? textInput.value : "").trim();
+            if (!commentText) return;
+            const authorName = ((authorInput ? authorInput.value : "").trim() || "Guest").slice(0, 40);
+            if (authorName !== "Guest") {
+                safeStorage.setItem("mt_comment_author", authorName);
+            }
+
+            if (submitBtn) submitBtn.disabled = true;
+
+            let newComment = null;
+            if (typeof SupabaseSync !== "undefined") {
+                newComment = await SupabaseSync.addComment(activeMovie.id, authorName, commentText, visitorId);
+            }
+            if (!newComment) {
+                newComment = {
+                    id: Date.now(),
+                    movie_id: activeMovie.id,
+                    author_name: authorName,
+                    comment_text: commentText,
+                    created_at: new Date().toISOString()
+                };
+            }
+
+            const current = getLocalComments(activeMovie.id);
+            const updated = [newComment, ...current.filter(c => c.id !== newComment.id)];
+            saveLocalComments(activeMovie.id, updated);
+            renderCommentsList(updated);
+
+            if (textInput) textInput.value = "";
+            if (submitBtn) submitBtn.disabled = false;
+        });
+    }
+
+    async function initSiteViews() {
+        const viewsValueEl = document.getElementById("site-views-value");
+        if (!viewsValueEl) return;
+
+        const alreadyCounted = safeSession.getItem("mt_site_visit_counted") === "1";
+        let views = null;
+
+        if (typeof SupabaseSync !== "undefined") {
+            views = alreadyCounted
+                ? await SupabaseSync.getSiteViews()
+                : await SupabaseSync.incrementSiteViews();
+        }
+
+        if (typeof views === "number" && !Number.isNaN(views) && views > 0) {
+            safeStorage.setItem("mt_site_views_fallback", String(views));
+            safeSession.setItem("mt_site_visit_counted", "1");
+        } else {
+            let localViews = parseInt(safeStorage.getItem("mt_site_views_fallback") || "0", 10);
+            if (Number.isNaN(localViews) || localViews < 0) localViews = 0;
+            if (!alreadyCounted) {
+                localViews += 1;
+                safeStorage.setItem("mt_site_views_fallback", String(localViews));
+                safeSession.setItem("mt_site_visit_counted", "1");
+            }
+            views = localViews;
+        }
+
+        viewsValueEl.textContent = views.toLocaleString();
+    }
+
     // Expose catalog helpers for the AI Movie Agent
     window.getPortalMovies = () => movies.slice();
     window.openPortalMovieById = (movieId) => {
@@ -1790,7 +2086,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (target) openMovieDetails(target);
     };
 
-    // Run Supabase load first, fall back to GitHubSync if Supabase has no rows yet
+    // Initialize site views & reactions, and load Supabase catalog
+    initSiteViews();
+    loadAllReactions();
     loadFromSupabase().then(loaded => {
         subscribeSupabaseRealtime();
         if (!loaded) loadFromGitHub();

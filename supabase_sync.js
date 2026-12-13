@@ -171,6 +171,121 @@ const SupabaseSync = (() => {
         }
     }
 
+    async function loadAllReactions() {
+        const sb = getClient();
+        if (!sb) return null;
+        try {
+            const { data, error } = await sb
+                .from("content_reactions")
+                .select("movie_id, visitor_id, reaction_type");
+            if (error) throw error;
+            return Array.isArray(data) ? data : [];
+        } catch (e) {
+            console.warn("[SupabaseSync] loadAllReactions failed:", e.message);
+            return null;
+        }
+    }
+
+    async function setReaction(movieId, visitorId, reactionType) {
+        const sb = getClient();
+        if (!sb) return null;
+        try {
+            const mid = Number(movieId);
+            if (!reactionType) {
+                const { error } = await sb
+                    .from("content_reactions")
+                    .delete()
+                    .eq("movie_id", mid)
+                    .eq("visitor_id", visitorId);
+                if (error) throw error;
+                return { removed: true };
+            }
+            const { data, error } = await sb
+                .from("content_reactions")
+                .upsert(
+                    { movie_id: mid, visitor_id: visitorId, reaction_type: reactionType },
+                    { onConflict: "movie_id,visitor_id" }
+                )
+                .select()
+                .single();
+            if (error) throw error;
+            return data;
+        } catch (e) {
+            console.warn("[SupabaseSync] setReaction failed:", e.message);
+            return null;
+        }
+    }
+
+    async function loadComments(movieId) {
+        const sb = getClient();
+        if (!sb) return null;
+        try {
+            const { data, error } = await sb
+                .from("content_comments")
+                .select("id, movie_id, author_name, comment_text, created_at")
+                .eq("movie_id", Number(movieId))
+                .order("created_at", { ascending: false })
+                .limit(100);
+            if (error) throw error;
+            return Array.isArray(data) ? data : [];
+        } catch (e) {
+            console.warn("[SupabaseSync] loadComments failed:", e.message);
+            return null;
+        }
+    }
+
+    async function addComment(movieId, authorName, commentText, visitorId) {
+        const sb = getClient();
+        if (!sb) return null;
+        try {
+            const { data, error } = await sb
+                .from("content_comments")
+                .insert({
+                    movie_id: Number(movieId),
+                    author_name: (authorName || "Guest").trim().slice(0, 40) || "Guest",
+                    comment_text: commentText.trim().slice(0, 1000),
+                    visitor_id: visitorId || ""
+                })
+                .select("id, movie_id, author_name, comment_text, created_at")
+                .single();
+            if (error) throw error;
+            return data;
+        } catch (e) {
+            console.warn("[SupabaseSync] addComment failed:", e.message);
+            return null;
+        }
+    }
+
+    async function getSiteViews() {
+        const sb = getClient();
+        if (!sb) return null;
+        try {
+            const { data, error } = await sb
+                .from("site_stats")
+                .select("total_views")
+                .eq("id", "main")
+                .single();
+            if (error) throw error;
+            return data ? Number(data.total_views) : null;
+        } catch (e) {
+            console.warn("[SupabaseSync] getSiteViews failed:", e.message);
+            return null;
+        }
+    }
+
+    async function incrementSiteViews() {
+        const sb = getClient();
+        if (!sb) return null;
+        try {
+            const { data, error } = await sb.rpc("increment_site_views");
+            if (error) throw error;
+            return typeof data === "number" ? data : Number(data);
+        } catch (e) {
+            console.warn("[SupabaseSync] incrementSiteViews failed:", e.message);
+            return null;
+        }
+    }
+
     return {
         getConfig,
         setConfig,
@@ -181,6 +296,12 @@ const SupabaseSync = (() => {
         deleteMovie,
         clearAllMovies,
         testConnection,
+        loadAllReactions,
+        setReaction,
+        loadComments,
+        addComment,
+        getSiteViews,
+        incrementSiteViews,
         toDbRow,
         fromDbRow
     };

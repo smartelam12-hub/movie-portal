@@ -12,7 +12,7 @@
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
     <link rel="stylesheet" href="frozeverse-3d.css?v=1">
     <script type="importmap">
         {
@@ -180,7 +180,13 @@
         <section class="catalog-section">
             <div class="section-header">
                 <h2><i class="fa-solid fa-film"></i> Latest Torrents & Direct Downloads</h2>
-                <div class="results-counter" id="results-count">Loading...</div>
+                <div class="section-header-meta">
+                    <div class="site-views-badge" id="site-views-counter" title="Total website visits">
+                        <i class="fa-solid fa-eye"></i>
+                        <span id="site-views-value">--</span> Views
+                    </div>
+                    <div class="results-counter" id="results-count">Loading...</div>
+                </div>
             </div>
             
             <div class="movie-grid" id="movie-grid-container">
@@ -268,6 +274,21 @@
                         <p id="modal-description">Detailed description goes here...</p>
                     </div>
 
+                    <!-- Content Reactions -->
+                    <div class="content-reactions-section" id="modal-reactions-section">
+                        <div class="reactions-header">
+                            <span><i class="fa-solid fa-face-smile"></i> Reactions</span>
+                            <span class="reactions-total" id="modal-reactions-total">0 reactions</span>
+                        </div>
+                        <div class="reactions-bar" id="modal-reactions-bar">
+                            <button type="button" class="reaction-btn" data-reaction="like" title="Like"><span>👍</span><span class="reaction-count" data-count-for="like">0</span></button>
+                            <button type="button" class="reaction-btn" data-reaction="love" title="Love"><span>❤️</span><span class="reaction-count" data-count-for="love">0</span></button>
+                            <button type="button" class="reaction-btn" data-reaction="fire" title="Fire"><span>🔥</span><span class="reaction-count" data-count-for="fire">0</span></button>
+                            <button type="button" class="reaction-btn" data-reaction="wow" title="Wow"><span>😮</span><span class="reaction-count" data-count-for="wow">0</span></button>
+                            <button type="button" class="reaction-btn" data-reaction="haha" title="Haha"><span>😂</span><span class="reaction-count" data-count-for="haha">0</span></button>
+                        </div>
+                    </div>
+
                     <!-- Modal Tabs -->
                     <div class="modal-tabs">
                         <button class="modal-tab active" id="tab-btn-downloads" data-tab="downloads"><i class="fa-solid fa-download"></i> Downloads</button>
@@ -338,6 +359,25 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Comments Section -->
+                    <div class="content-comments-section" id="modal-comments-section">
+                        <div class="comments-header">
+                            <h3><i class="fa-solid fa-comments"></i> Comments <span class="comments-count-pill" id="modal-comments-count">0</span></h3>
+                        </div>
+                        <form class="comment-form" id="modal-comment-form">
+                            <div class="comment-form-row">
+                                <input type="text" id="comment-author-input" class="comment-author-input" placeholder="Your name (optional)" maxlength="40">
+                                <button type="submit" class="comment-submit-btn" id="comment-submit-btn">
+                                    <i class="fa-solid fa-paper-plane"></i> Post
+                                </button>
+                            </div>
+                            <textarea id="comment-text-input" class="comment-text-input" rows="2" placeholder="Write a comment about this title..." maxlength="1000" required></textarea>
+                        </form>
+                        <div class="comments-list" id="modal-comments-list">
+                            <div class="comments-empty">No comments yet. Be the first to comment!</div>
+                        </div>
+                    </div>
             </div>
         </div>
     </div>
@@ -388,10 +428,10 @@
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/webtorrent@1/webtorrent.min.js"></script>
-    <script src="supabase_sync.js?v=2"></script>
+    <script src="supabase_sync.js?v=3"></script>
     <script src="github_sync.js?v=12"></script>
     <script src="movies.js?v=12"></script>
-    <script src="app.js?v=17"></script>
+    <script src="app.js?v=18"></script>
     <script src="ai-agent.js?v=1"></script>
     <script type="module" src="frozeverse-3d.js?v=1"></script>
 </body>

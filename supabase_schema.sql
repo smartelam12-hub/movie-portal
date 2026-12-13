@@ -60,3 +60,120 @@ CREATE POLICY "Allow catalog deletes"
     ON public.movies FOR DELETE
     TO anon, authenticated
     USING (true);
+
+-- ============================================================================
+-- Content Reactions (per-movie/series emoji reactions)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.content_reactions (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    movie_id BIGINT NOT NULL,
+    visitor_id TEXT NOT NULL,
+    reaction_type TEXT NOT NULL CHECK (reaction_type IN ('like', 'love', 'fire', 'wow', 'haha')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (movie_id, visitor_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_content_reactions_movie_id
+    ON public.content_reactions (movie_id);
+
+ALTER TABLE public.content_reactions ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.content_reactions TO anon, authenticated;
+
+DROP POLICY IF EXISTS "Public can view reactions" ON public.content_reactions;
+CREATE POLICY "Public can view reactions"
+    ON public.content_reactions FOR SELECT
+    TO anon, authenticated
+    USING (true);
+
+DROP POLICY IF EXISTS "Public can add reactions" ON public.content_reactions;
+CREATE POLICY "Public can add reactions"
+    ON public.content_reactions FOR INSERT
+    TO anon, authenticated
+    WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public can update reactions" ON public.content_reactions;
+CREATE POLICY "Public can update reactions"
+    ON public.content_reactions FOR UPDATE
+    TO anon, authenticated
+    USING (true)
+    WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public can delete reactions" ON public.content_reactions;
+CREATE POLICY "Public can delete reactions"
+    ON public.content_reactions FOR DELETE
+    TO anon, authenticated
+    USING (true);
+
+-- ============================================================================
+-- Content Comments (per-movie/series comment box)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.content_comments (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    movie_id BIGINT NOT NULL,
+    author_name TEXT NOT NULL DEFAULT 'Guest',
+    comment_text TEXT NOT NULL CHECK (char_length(trim(comment_text)) BETWEEN 1 AND 1000),
+    visitor_id TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_content_comments_movie_created
+    ON public.content_comments (movie_id, created_at DESC);
+
+ALTER TABLE public.content_comments ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON TABLE public.content_comments TO anon, authenticated;
+
+DROP POLICY IF EXISTS "Public can view comments" ON public.content_comments;
+CREATE POLICY "Public can view comments"
+    ON public.content_comments FOR SELECT
+    TO anon, authenticated
+    USING (true);
+
+DROP POLICY IF EXISTS "Public can post comments" ON public.content_comments;
+CREATE POLICY "Public can post comments"
+    ON public.content_comments FOR INSERT
+    TO anon, authenticated
+    WITH CHECK (true);
+
+-- ============================================================================
+-- Website Views Counter
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.site_stats (
+    id TEXT PRIMARY KEY,
+    total_views BIGINT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+INSERT INTO public.site_stats (id, total_views)
+VALUES ('main', 1)
+ON CONFLICT (id) DO NOTHING;
+
+ALTER TABLE public.site_stats ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON TABLE public.site_stats TO anon, authenticated;
+
+DROP POLICY IF EXISTS "Public can view site stats" ON public.site_stats;
+CREATE POLICY "Public can view site stats"
+    ON public.site_stats FOR SELECT
+    TO anon, authenticated
+    USING (true);
+
+CREATE OR REPLACE FUNCTION public.increment_site_views()
+RETURNS BIGINT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    new_count BIGINT;
+BEGIN
+    INSERT INTO public.site_stats (id, total_views, updated_at)
+    VALUES ('main', 1, now())
+    ON CONFLICT (id) DO UPDATE
+        SET total_views = public.site_stats.total_views + 1,
+            updated_at = now()
+    RETURNING total_views INTO new_count;
+
+    RETURN new_count;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.increment_site_views() TO anon, authenticated;
