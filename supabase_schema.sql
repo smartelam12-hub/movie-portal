@@ -45,20 +45,20 @@ CREATE POLICY "Public can view movies"
 DROP POLICY IF EXISTS "Allow catalog writes" ON public.movies;
 CREATE POLICY "Allow catalog writes"
     ON public.movies FOR INSERT
-    TO anon, authenticated
+    TO authenticated
     WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Allow catalog updates" ON public.movies;
 CREATE POLICY "Allow catalog updates"
     ON public.movies FOR UPDATE
-    TO anon, authenticated
+    TO authenticated
     USING (true)
     WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Allow catalog deletes" ON public.movies;
 CREATE POLICY "Allow catalog deletes"
     ON public.movies FOR DELETE
-    TO anon, authenticated
+    TO authenticated
     USING (true);
 
 -- ============================================================================
@@ -177,3 +177,21 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.increment_site_views() TO anon, authenticated;
+
+-- Aggregated reaction counts for fast high-concurrency reads (10k+ visitors)
+CREATE OR REPLACE FUNCTION public.get_reaction_counts()
+RETURNS TABLE (
+    movie_id BIGINT,
+    reaction_type TEXT,
+    reaction_count BIGINT
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT movie_id, reaction_type, COUNT(*)::BIGINT AS reaction_count
+    FROM public.content_reactions
+    GROUP BY movie_id, reaction_type;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_reaction_counts() TO anon, authenticated;

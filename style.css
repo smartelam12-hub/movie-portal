@@ -843,6 +843,8 @@ body::before {
     transition: var(--transition-smooth);
     display: flex;
     flex-direction: column;
+    content-visibility: auto;
+    contain-intrinsic-size: 360px;
 }
 
 .movie-card:hover {
@@ -1198,6 +1200,8 @@ body::before {
 .modal-left {
     display: flex;
     flex-direction: column;
+    content-visibility: auto;
+    contain-intrinsic-size: 360px;
 }
 
 .modal-poster-img {

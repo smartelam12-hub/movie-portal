@@ -171,6 +171,62 @@ const SupabaseSync = (() => {
         }
     }
 
+    async function loadReactionSummary(visitorId) {
+        const sb = getClient();
+        if (!sb) return null;
+        try {
+            const [aggRes, mineRes] = await Promise.all([
+                sb.rpc("get_reaction_counts"),
+                visitorId
+                    ? sb.from("content_reactions").select("movie_id, reaction_type").eq("visitor_id", visitorId)
+                    : Promise.resolve({ data: [], error: null })
+            ]);
+            if (aggRes.error) throw aggRes.error;
+            return {
+                aggregated: Array.isArray(aggRes.data) ? aggRes.data : [],
+                mine: Array.isArray(mineRes.data) ? mineRes.data : []
+            };
+        } catch (e) {
+            // Fallback to raw table if RPC is not deployed yet
+            const raw = await loadAllReactions();
+            if (!Array.isArray(raw)) return null;
+            return { raw };
+        }
+    }
+
+    async function signInAdmin(email, password) {
+        const sb = getClient();
+        if (!sb) throw new Error("Supabase client not loaded.");
+        const { data, error } = await sb.auth.signInWithPassword({
+            email: String(email || "").trim(),
+            password: String(password || "")
+        });
+        if (error) throw error;
+        return data;
+    }
+
+    async function signOutAdmin() {
+        const sb = getClient();
+        if (!sb) return;
+        try {
+            await sb.auth.signOut();
+        } catch (_) {}
+    }
+
+    async function getAdminSession() {
+        const sb = getClient();
+        if (!sb) return { authenticated: false, user: null };
+        try {
+            const { data, error } = await sb.auth.getSession();
+            if (error || !data || !data.session) {
+                return { authenticated: false, user: null };
+            }
+            return { authenticated: true, user: data.session.user };
+        } catch (_) {
+            return { authenticated: false, user: null };
+        }
+    }
+
     async function loadAllReactions() {
         const sb = getClient();
         if (!sb) return null;
@@ -290,12 +346,16 @@ const SupabaseSync = (() => {
         getConfig,
         setConfig,
         getClient,
+        signInAdmin,
+        signOutAdmin,
+        getAdminSession,
         loadMovies,
         upsertMovie,
         saveAllMovies,
         deleteMovie,
         clearAllMovies,
         testConnection,
+        loadReactionSummary,
         loadAllReactions,
         setReaction,
         loadComments,

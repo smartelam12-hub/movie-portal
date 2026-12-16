@@ -64,79 +64,35 @@ document.addEventListener("DOMContentLoaded", () => {
             safeStorage.setItem("movies_db", JSON.stringify(movies));
         }
 
-        // Initialize Users DB (Seed main admin ElamparithiS)
+        // Initialize Users DB (no hardcoded credentials; admin authenticates via Supabase Auth)
         const storedUsers = safeStorage.getItem("users_db");
         if (storedUsers) {
             try {
-                users = JSON.parse(storedUsers) || [];
-            } catch (e) {
-                console.error("Failed to parse users_db:", e);
-                users = [];
-            }
-            
-            // Ensure main admin ElamparithiS always exists with correct credentials
-            let adminUser = users.find(u => u.username === "ElamparithiS");
-            if (!adminUser) {
-                adminUser = {
-                    name: "Elamparithi S",
-                    username: "ElamparithiS",
-                    password: "Elampreethi0515@",
-                    email: "smartelam12@gmail.com",
-                    status: "approved",
-                    role: "admin",
-                    membership: "Premium",
-                    country: "India",
-                    preferredLanguage: "Tamil",
-                    genres: "Action, Thriller, Drama",
-                    bio: "Cinema enthusiast and the main admin of Movie Time. Curating the best releases for you.",
-                    joinDate: "2026-01-01T00:00:00.000Z"
-                };
-                users.push(adminUser);
-                safeStorage.setItem("users_db", JSON.stringify(users));
-            } else {
-                // Keep admin credentials and email correct/restored
-                let updated = false;
-                if (adminUser.email !== "smartelam12@gmail.com") {
-                    adminUser.email = "smartelam12@gmail.com";
-                    updated = true;
-                }
-                if (adminUser.password !== "Elampreethi0515@") {
-                    adminUser.password = "Elampreethi0515@";
-                    updated = true;
-                }
-                if (adminUser.status !== "approved") {
-                    adminUser.status = "approved";
-                    updated = true;
-                }
-                if (adminUser.role !== "admin") {
-                    adminUser.role = "admin";
-                    updated = true;
-                }
-                if (updated) {
+                const parsed = JSON.parse(storedUsers) || [];
+                // Purge any legacy hardcoded plaintext admin entry from localStorage
+                users = parsed.filter(u => !(u && u.username === "ElamparithiS" && typeof u.password === "string" && !u.passwordHash));
+                if (users.length !== parsed.length) {
                     safeStorage.setItem("users_db", JSON.stringify(users));
                 }
+            } catch (e) {
+                users = [];
             }
         } else {
-            users = [
-                {
-                    name: "Elamparithi S",
-                    username: "ElamparithiS",
-                    password: "Elampreethi0515@",
-                    email: "smartelam12@gmail.com",
-                    status: "approved",
-                    role: "admin"
-                }
-            ];
-            safeStorage.setItem("users_db", JSON.stringify(users));
+            users = [];
         }
 
         // Restore logged in user session safely
         const sessionUser = safeSession.getItem("current_user") || safeStorage.getItem("current_user");
         if (sessionUser) {
             try {
-                currentUser = JSON.parse(sessionUser);
+                const parsedUser = JSON.parse(sessionUser);
+                // Strip any legacy plaintext password from stored session object
+                if (parsedUser && "password" in parsedUser) {
+                    delete parsedUser.password;
+                    safeSession.setItem("current_user", JSON.stringify(parsedUser));
+                }
+                currentUser = parsedUser;
             } catch (e) {
-                console.error("Failed to parse current_user session:", e);
                 currentUser = null;
             }
         }
@@ -239,7 +195,8 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        // Render Cards
+        // Render Cards in a single DocumentFragment to avoid repeated layout reflows
+        const fragment = document.createDocumentFragment();
         filtered.forEach(movie => {
             const card = document.createElement("div");
             card.classList.add("movie-card");
@@ -256,40 +213,54 @@ document.addEventListener("DOMContentLoaded", () => {
             else if (movie.type === "PreDVD") badgeClass = "badge-predvd-card";
             else if (movie.type === "HDTS") badgeClass = "badge-hdts-card";
 
+            const safeTitle = SecurityUtils.escapeHtml(movie.title);
+            const safeYear = SecurityUtils.escapeHtml(movie.year);
+            const safeType = SecurityUtils.escapeHtml(movie.type);
+            const safeRating = SecurityUtils.escapeHtml(movie.rating);
+            const safeGenre = SecurityUtils.escapeHtml(movie.genre);
+            const safeDesc = SecurityUtils.escapeHtml(movie.description);
+            const safeLangs = SecurityUtils.escapeHtml((movie.languages || []).join(" + "));
+            const safePoster = SecurityUtils.sanitizeUrl(movie.poster);
+
             // Use poster if available, else show a gradient placeholder
-            const posterHtml = (movie.poster && movie.poster.trim())
-                ? `<img src="${movie.poster}" alt="${movie.title}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">`
-                : `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#0d1b2a,#1a2a3a);color:var(--text-muted);"><i class="fa-solid fa-film" style="font-size:2.5rem;margin-bottom:8px;"></i><span style="font-size:0.7rem;">${movie.title}</span></div>`;
+            const posterHtml = safePoster
+                ? `<img src="${safePoster}" alt="${safeTitle}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block;">`
+                : `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#0d1b2a,#1a2a3a);color:var(--text-muted);"><i class="fa-solid fa-film" style="font-size:2.5rem;margin-bottom:8px;"></i><span style="font-size:0.7rem;">${safeTitle}</span></div>`;
+
+            const resLabel = isLive
+                ? "LIVE STREAM"
+                : SecurityUtils.escapeHtml((movie.downloads && movie.downloads[0]) ? movie.downloads[0].resolution : (movie.episodes && movie.episodes.length ? movie.episodes.length + " Episodes" : "HD"));
 
             card.innerHTML = `
                 <div class="movie-poster-box">
                     ${posterHtml}
                     <div class="card-badges">
-                        <span class="card-badge ${badgeClass}">${isLive ? '<span class="live-pulse-dot"></span> LIVE' : movie.type}</span>
+                        <span class="card-badge ${badgeClass}">${isLive ? '<span class="live-pulse-dot"></span> LIVE' : safeType}</span>
                     </div>
                     ${hasPlayableStream ? `<div class="poster-stream-cta"><i class="fa-solid ${isLive ? 'fa-tower-broadcast' : 'fa-circle-play'}"></i> ${isLive ? 'Watch Live Stream' : 'Watch Stream'}</div>` : ''}
                     <div class="movie-card-overlay">
-                        <span class="overlay-rating"><i class="fa-solid fa-star"></i> ${movie.rating}</span>
-                        <div class="overlay-genres">${movie.genre}</div>
-                        <p class="overlay-synopsis">${movie.description}</p>
+                        <span class="overlay-rating"><i class="fa-solid fa-star"></i> ${safeRating}</span>
+                        <div class="overlay-genres">${safeGenre}</div>
+                        <p class="overlay-synopsis">${safeDesc}</p>
                         <button class="overlay-details-btn"><i class="fa-solid ${hasPlayableStream ? 'fa-play' : 'fa-circle-info'}"></i> ${hasPlayableStream ? (isLive ? 'Watch Live' : 'Play Stream') : 'More Details'}</button>
                     </div>
                 </div>
                 <div class="movie-card-info">
-                    <h3 class="movie-card-title">${movie.title} (${movie.year})</h3>
+                    <h3 class="movie-card-title">${safeTitle} (${safeYear})</h3>
                     <div class="movie-card-meta">
-                        <span class="card-meta-lang">${movie.languages.join(" + ")}</span>
-                        <span>${isLive ? 'LIVE STREAM' : ((movie.downloads && movie.downloads[0]) ? movie.downloads[0].resolution : (movie.episodes && movie.episodes.length ? movie.episodes.length + ' Episodes' : 'HD'))}</span>
+                        <span class="card-meta-lang">${safeLangs}</span>
+                        <span>${resLabel}</span>
                     </div>
-                    <div class="card-engagement-row" data-card-engagement="${movie.id}">${getCardEngagementHtml(movie.id)}</div>
+                    <div class="card-engagement-row" data-card-engagement="${SecurityUtils.escapeHtml(movie.id)}">${getCardEngagementHtml(movie.id)}</div>
                 </div>
             `;
 
             // Open Detail Modal & auto-play stream when poster/card is clicked
             card.addEventListener("click", () => openMovieDetails(movie, { autoPlayStream: true }));
 
-            movieGrid.appendChild(card);
+            fragment.appendChild(card);
         });
+        movieGrid.appendChild(fragment);
     }
 
     // -------------------------------------------------------------
@@ -1417,16 +1388,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Sign Up Submission
-    signupForm.addEventListener("submit", (e) => {
+    signupForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const name = document.getElementById("signup-name").value.trim();
-        const username = document.getElementById("signup-username").value.trim();
-        const email = document.getElementById("signup-email").value.trim();
+        const name = SecurityUtils.sanitizeText(document.getElementById("signup-name").value, 60);
+        const username = SecurityUtils.sanitizeText(document.getElementById("signup-username").value, 40);
+        const email = SecurityUtils.sanitizeText(document.getElementById("signup-email").value, 100);
         const password = document.getElementById("signup-password").value.trim();
         const captchaInput = document.getElementById("signup-captcha-input").value.trim().toUpperCase();
         
-        if (password.length < 6) {
-            alert("Password must be at least 6 characters.");
+        if (password.length < 8) {
+            alert("Password must be at least 8 characters.");
             return;
         }
 
@@ -1443,11 +1414,14 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        // Create Member Object
+        const { salt, hash } = await SecurityUtils.hashPassword(password);
+
+        // Create Member Object (password is hashed, never stored in plaintext)
         const newMember = {
             name,
             username,
-            password,
+            passwordSalt: salt,
+            passwordHash: hash,
             email,
             status: "pending",
             role: "member"
@@ -1455,11 +1429,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         users.push(newMember);
         safeStorage.setItem("users_db", JSON.stringify(users));
-
-        // Sync registration to GDrive
-        if (window.GDriveSync && GDriveSync.isAuthorized) {
-            GDriveSync.uploadFile("users_db.json", JSON.stringify(users)).catch(console.error);
-        }
 
         signupForm.reset();
         alert("Registration successful! Your account is pending approval by the admin. You can log in once approved.");
@@ -1469,9 +1438,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Sign In Submission
-    signinForm.addEventListener("submit", (e) => {
+    signinForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const username = document.getElementById("signin-username").value.trim();
+        const rl = SecurityUtils.checkRateLimit("member_signin", 5, 300000);
+        if (!rl.allowed) {
+            alert(`Too many login attempts. Please wait ${rl.retryAfterSec}s before trying again.`);
+            return;
+        }
+
+        const username = SecurityUtils.sanitizeText(document.getElementById("signin-username").value, 60);
         const password = document.getElementById("signin-password").value.trim();
 
         // Verify Captcha
@@ -1483,11 +1458,12 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        // Check Credentials
+        // Check Credentials using salted SHA-256 verification
         const user = users.find(u => u.username.toLowerCase() === username.toLowerCase());
-        if (!user || user.password !== password) {
+        const valid = user && await SecurityUtils.verifyPassword(password, user.passwordSalt, user.passwordHash);
+        if (!valid) {
             alert("Invalid username or password.");
-            generateCaptcha(); // refresh captcha on failed attempt
+            generateCaptcha();
             return;
         }
 
@@ -1496,10 +1472,11 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        // Login Success
-        currentUser = user;
-        safeSession.setItem("current_user", JSON.stringify(user));
-        safeStorage.setItem("current_user", JSON.stringify(user));
+        // Login Success (never store passwordHash/salt in session)
+        const safeUser = { name: user.name, username: user.username, email: user.email, status: user.status, role: user.role };
+        currentUser = safeUser;
+        safeSession.setItem("current_user", JSON.stringify(safeUser));
+        safeStorage.setItem("current_user", JSON.stringify(safeUser));
         
         if (signinForm) signinForm.reset();
         if (authModal) authModal.classList.remove("show");
@@ -1507,7 +1484,7 @@ document.addEventListener("DOMContentLoaded", () => {
         
         updateAuthUI();
         renderCatalog();
-        alert(`Welcome back, ${user.name}!`);
+        alert(`Welcome back, ${safeUser.name}!`);
     });
     } // End of authModal && signinForm safeguard block
 
@@ -1748,39 +1725,26 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // -------------------------------------------------------------
-    // SUPABASE CLOUD SYNC — auto-load & realtime for ALL visitors
+    // SUPABASE CLOUD SYNC — SWR cached for 10,000+ concurrent visitors
     // -------------------------------------------------------------
-    async function loadFromSupabase() {
+    async function loadFromSupabase(forceRefresh = false) {
         if (typeof SupabaseSync === "undefined") return false;
+        const cacheTs = parseInt(safeStorage.getItem("mt_movies_cache_ts") || "0", 10);
+        if (!forceRefresh && movies.length > 0 && cacheTs && Date.now() - cacheTs < 60000) {
+            return true;
+        }
         try {
             const sbMovies = await SupabaseSync.loadMovies();
             if (sbMovies && sbMovies.length > 0) {
                 safeStorage.setItem("movies_db", JSON.stringify(sbMovies));
+                safeStorage.setItem("mt_movies_cache_ts", String(Date.now()));
                 movies.length = 0;
                 movies.push(...sbMovies);
                 renderCatalog();
-                console.log("[Supabase] Catalog loaded — " + sbMovies.length + " releases.");
                 return true;
             }
-        } catch (e) {
-            console.warn("[Supabase] Could not load catalog:", e.message);
-        }
+        } catch (_) {}
         return false;
-    }
-
-    function subscribeSupabaseRealtime() {
-        if (typeof SupabaseSync === "undefined") return;
-        const sb = SupabaseSync.getClient();
-        if (!sb) return;
-        try {
-            sb.channel("public:movies")
-                .on("postgres_changes", { event: "*", schema: "public", table: "movies" }, () => {
-                    loadFromSupabase();
-                })
-                .subscribe();
-        } catch (e) {
-            console.warn("[Supabase] Realtime subscription skipped:", e.message);
-        }
     }
 
     // -------------------------------------------------------------
@@ -1795,12 +1759,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
 
     function escapeHtml(str) {
-        return String(str ?? "")
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#39;");
+        return SecurityUtils.escapeHtml(str);
     }
 
     function getVisitorId() {
@@ -1869,18 +1828,31 @@ document.addEventListener("DOMContentLoaded", () => {
     async function loadAllReactions() {
         loadLocalReactions();
         if (typeof SupabaseSync !== "undefined") {
-            const rows = await SupabaseSync.loadAllReactions();
-            if (Array.isArray(rows)) {
+            const summary = await SupabaseSync.loadReactionSummary(visitorId);
+            if (summary) {
                 Object.keys(reactionsMap).forEach(k => delete reactionsMap[k]);
-                rows.forEach(row => {
-                    const entry = ensureReactionEntry(row.movie_id);
-                    if (entry.counts[row.reaction_type] !== undefined) {
-                        entry.counts[row.reaction_type] += 1;
-                    }
-                    if (row.visitor_id === visitorId) {
+                if (Array.isArray(summary.aggregated)) {
+                    summary.aggregated.forEach(row => {
+                        const entry = ensureReactionEntry(row.movie_id);
+                        if (entry.counts[row.reaction_type] !== undefined) {
+                            entry.counts[row.reaction_type] = Number(row.reaction_count) || 0;
+                        }
+                    });
+                    (summary.mine || []).forEach(row => {
+                        const entry = ensureReactionEntry(row.movie_id);
                         entry.userReaction = row.reaction_type;
-                    }
-                });
+                    });
+                } else if (Array.isArray(summary.raw)) {
+                    summary.raw.forEach(row => {
+                        const entry = ensureReactionEntry(row.movie_id);
+                        if (entry.counts[row.reaction_type] !== undefined) {
+                            entry.counts[row.reaction_type] += 1;
+                        }
+                        if (row.visitor_id === visitorId) {
+                            entry.userReaction = row.reaction_type;
+                        }
+                    });
+                }
                 saveLocalReactions();
             }
         }
@@ -1910,6 +1882,13 @@ document.addEventListener("DOMContentLoaded", () => {
         reactionsBar.addEventListener("click", async (e) => {
             const btn = e.target.closest(".reaction-btn");
             if (!btn || !activeMovie) return;
+
+            const rl = SecurityUtils.checkRateLimit("reactions", 20, 60000);
+            if (!rl.allowed) {
+                showToast(`Slow down! Try again in ${rl.retryAfterSec}s.`);
+                return;
+            }
+
             const clickedType = btn.getAttribute("data-reaction");
             const entry = ensureReactionEntry(activeMovie.id);
             const prevType = entry.userReaction;
@@ -2007,13 +1986,20 @@ document.addEventListener("DOMContentLoaded", () => {
         commentForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             if (!activeMovie) return;
+
+            const rl = SecurityUtils.checkRateLimit("comments", 5, 60000);
+            if (!rl.allowed) {
+                showToast(`Comment rate limit reached. Wait ${rl.retryAfterSec}s.`);
+                return;
+            }
+
             const authorInput = document.getElementById("comment-author-input");
             const textInput = document.getElementById("comment-text-input");
             const submitBtn = document.getElementById("comment-submit-btn");
 
-            const commentText = (textInput ? textInput.value : "").trim();
+            const commentText = SecurityUtils.sanitizeText(textInput ? textInput.value : "", 1000, true);
             if (!commentText) return;
-            const authorName = ((authorInput ? authorInput.value : "").trim() || "Guest").slice(0, 40);
+            const authorName = SecurityUtils.sanitizeText(authorInput ? authorInput.value : "", 40) || "Guest";
             if (authorName !== "Guest") {
                 safeStorage.setItem("mt_comment_author", authorName);
             }
@@ -2088,7 +2074,6 @@ document.addEventListener("DOMContentLoaded", () => {
     initSiteViews();
     loadAllReactions();
     loadFromSupabase().then(loaded => {
-        subscribeSupabaseRealtime();
         if (!loaded) loadFromGitHub();
     });
 });

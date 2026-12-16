@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Admin Login - Movie Time</title>
     
     <!-- Google Fonts & FontAwesome -->
@@ -142,12 +145,12 @@
 
         <form id="admin-login-form">
             <div class="form-group" style="margin-bottom: 18px;">
-                <label for="signin-username" style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Username</label>
-                <input type="text" id="signin-username" required placeholder="Enter username" style="width: 100%; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--accent-cyan)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+                <label for="signin-email" style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Admin Email</label>
+                <input type="email" id="signin-email" required autocomplete="email" placeholder="admin@example.com" style="width: 100%; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--accent-cyan)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
             </div>
             <div class="form-group" style="margin-bottom: 22px;">
                 <label for="signin-password" style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Password</label>
-                <input type="password" id="signin-password" required placeholder="Enter password" style="width: 100%; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--accent-cyan)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+                <input type="password" id="signin-password" required autocomplete="current-password" placeholder="Enter password" style="width: 100%; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--accent-cyan)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
             </div>
 
             <!-- Security Captcha Widget -->
@@ -157,26 +160,18 @@
                     <span class="captcha-code" id="signin-captcha-code-display" style="font-family: monospace; font-size: 1.4rem; font-weight: 800; color: var(--accent-cyan); background: rgba(10, 255, 235, 0.1); padding: 6px 18px; border-radius: 6px; letter-spacing: 4px; text-decoration: line-through; font-style: italic; user-select: none;">A98RT</span>
                     <button type="button" class="btn-captcha-refresh" id="btn-signin-captcha-refresh" title="Refresh Captcha" style="background: none; border: none; color: #fff; cursor: pointer; font-size: 1.2rem; transition: transform 0.2s;"><i class="fa-solid fa-arrows-rotate"></i></button>
                 </div>
-                <input type="text" id="signin-captcha-input" required placeholder="Enter captcha code above" style="width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--accent-cyan)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+                <input type="text" id="signin-captcha-input" required autocomplete="off" placeholder="Enter captcha code above" style="width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--accent-cyan)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
             </div>
 
-            <button type="submit" class="btn btn-primary btn-glowing w-full" style="width: 100%; justify-content: center; padding: 12px; font-weight: 700; font-size: 1rem; border-radius: 8px;">Log In as Admin</button>
+            <button type="submit" id="admin-login-btn" class="btn btn-primary btn-glowing w-full" style="width: 100%; justify-content: center; padding: 12px; font-weight: 700; font-size: 1rem; border-radius: 8px;">Log In as Admin</button>
         </form>
     </div>
 
-    <!-- Login Processing Logic -->
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="security.js?v=1"></script>
+    <script src="supabase_sync.js?v=4"></script>
     <script>
-        // Safe Storage Helper fallback
-        const safeStorage = {
-            _fallback: {},
-            getItem(key) {
-                try { return window.localStorage.getItem(key); } catch (e) { return this._fallback[key] || null; }
-            },
-            setItem(key, val) {
-                try { window.localStorage.setItem(key, val); } catch (e) { this._fallback[key] = String(val); }
-            }
-        };
-
         const safeSession = {
             _fallback: {},
             getItem(key) {
@@ -187,88 +182,88 @@
             }
         };
 
-        // Initialize Users DB (Seed main admin ElamparithiS if not exists)
-        let users = [];
-        const storedUsers = safeStorage.getItem("users_db");
-        if (storedUsers) {
-            try {
-                users = JSON.parse(storedUsers) || [];
-            } catch (e) {
-                users = [];
+        // Purge any legacy hardcoded admin entry from localStorage
+        try {
+            const rawUsers = localStorage.getItem("users_db");
+            if (rawUsers) {
+                const parsed = JSON.parse(rawUsers);
+                if (Array.isArray(parsed)) {
+                    const cleaned = parsed.filter(u => !(u && u.username === "ElamparithiS" && typeof u.password === "string"));
+                    if (cleaned.length !== parsed.length) localStorage.setItem("users_db", JSON.stringify(cleaned));
+                }
             }
-        }
-        
-        // Ensure admin user is seeded
-        let adminUser = users.find(u => u.username === "ElamparithiS");
-        if (!adminUser) {
-            adminUser = {
-                name: "Elamparithi S",
-                username: "ElamparithiS",
-                password: "Elampreethi0515@",
-                email: "smartelam12@gmail.com",
-                status: "approved",
-                role: "admin"
-            };
-            users.push(adminUser);
-            safeStorage.setItem("users_db", JSON.stringify(users));
-        }
+        } catch (_) {}
 
-        // Generate Captcha
+        // Generate Cryptographically Random Captcha
         let currentCaptcha = "";
         function generateCaptcha() {
             const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            const bytes = new Uint8Array(5);
+            crypto.getRandomValues(bytes);
             let code = "";
             for (let i = 0; i < 5; i++) {
-                code += chars.charAt(Math.floor(Math.random() * chars.length));
+                code += chars.charAt(bytes[i] % chars.length);
             }
             currentCaptcha = code;
             document.getElementById("signin-captcha-code-display").textContent = code;
             document.getElementById("signin-captcha-input").value = "";
         }
 
-        // Init Captcha on load
         generateCaptcha();
 
-        // Refresh click animation & handler
         const btnRefresh = document.getElementById("btn-signin-captcha-refresh");
         btnRefresh.addEventListener("click", () => {
             btnRefresh.style.transform = `rotate(${parseInt(btnRefresh.style.transform || 0) + 360}deg)`;
             generateCaptcha();
         });
 
-        // Submit listener
         const loginForm = document.getElementById("admin-login-form");
-        loginForm.addEventListener("submit", (e) => {
+        const loginBtn = document.getElementById("admin-login-btn");
+
+        loginForm.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const username = document.getElementById("signin-username").value.trim();
-            const password = document.getElementById("signin-password").value.trim();
+
+            const rl = SecurityUtils.checkRateLimit("admin_login", 5, 300000);
+            if (!rl.allowed) {
+                alert(`Too many login attempts. Please wait ${rl.retryAfterSec}s before trying again.`);
+                return;
+            }
+
+            const email = SecurityUtils.sanitizeText(document.getElementById("signin-email").value, 120);
+            const password = document.getElementById("signin-password").value;
             const captchaInput = document.getElementById("signin-captcha-input").value.trim().toUpperCase();
 
-            // Verify Captcha
             if (captchaInput !== currentCaptcha) {
                 alert("Invalid security captcha code. Please try again.");
                 generateCaptcha();
                 return;
             }
 
-            // Verify Admin Credentials
-            const user = users.find(u => u.username.toLowerCase() === username.toLowerCase());
-            if (!user || user.password !== password) {
-                alert("Invalid username or password.");
-                generateCaptcha();
-                return;
-            }
+            loginBtn.disabled = true;
+            loginBtn.textContent = "Verifying...";
 
-            if (user.role !== "admin") {
-                alert("Access Denied: Only administrative accounts can log in here.");
-                generateCaptcha();
-                return;
-            }
+            try {
+                const data = await SupabaseSync.signInAdmin(email, password);
+                const authUser = data && data.user;
+                if (!authUser) throw new Error("Authentication failed.");
 
-            // Success
-            safeSession.setItem("current_user", JSON.stringify(user));
-            alert(`Welcome back, ${user.name}!`);
-            window.location.href = "index.html";
+                const adminProfile = {
+                    id: authUser.id,
+                    name: (authUser.user_metadata && authUser.user_metadata.name) || authUser.email.split("@")[0],
+                    username: authUser.email.split("@")[0],
+                    email: authUser.email,
+                    status: "approved",
+                    role: "admin"
+                };
+                safeSession.setItem("current_user", JSON.stringify(adminProfile));
+                window.location.href = "management.html";
+            } catch (err) {
+                alert("Invalid admin email or password.");
+                generateCaptcha();
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = "Log In as Admin";
+            }
         });
     </script>
 </body>
