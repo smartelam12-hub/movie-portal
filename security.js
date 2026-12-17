@@ -28,9 +28,13 @@ const SecurityUtils = (() => {
         return s;
     }
 
-    function sanitizeUrl(rawUrl, { allowMagnet = false, fallback = "" } = {}) {
+    function sanitizeUrl(rawUrl, { allowMagnet = false, allowDataImage = true, fallback = "" } = {}) {
         const trimmed = String(rawUrl ?? "").trim();
         if (!trimmed) return fallback;
+        // Allow safe raster base64 data images (blocks data:image/svg+xml and data:text/html)
+        if (allowDataImage && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=\s]+$/i.test(trimmed)) {
+            return trimmed;
+        }
         // Allow safe relative asset paths (e.g. logo.jpg, posters/x.png)
         if (/^[a-zA-Z0-9_\-./]+(\?[a-zA-Z0-9_\-=&%+.]+)?$/.test(trimmed) && !trimmed.startsWith("//")) {
             return trimmed;
