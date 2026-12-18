@@ -205,6 +205,24 @@ const SupabaseSync = (() => {
         return data;
     }
 
+    async function signInWithGoogle(redirectTo) {
+        const sb = getClient();
+        if (!sb) throw new Error("Supabase client not loaded.");
+        const targetUrl = redirectTo || (window.location.origin + window.location.pathname);
+        const { data, error } = await sb.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+                redirectTo: targetUrl,
+                queryParams: {
+                    access_type: "offline",
+                    prompt: "select_account"
+                }
+            }
+        });
+        if (error) throw error;
+        return data;
+    }
+
     async function signOutAdmin() {
         const sb = getClient();
         if (!sb) return;
@@ -347,6 +365,7 @@ const SupabaseSync = (() => {
         setConfig,
         getClient,
         signInAdmin,
+        signInWithGoogle,
         signOutAdmin,
         getAdminSession,
         loadMovies,
