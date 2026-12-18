@@ -194,6 +194,23 @@ const SupabaseSync = (() => {
         }
     }
 
+    async function resolveAdminEmail(identifier) {
+        const clean = String(identifier || "").trim();
+        if (!clean) return null;
+        if (clean.includes("@")) return clean;
+        const sb = getClient();
+        if (!sb) return null;
+        try {
+            const { data, error } = await sb.rpc("resolve_admin_email", {
+                p_identifier: clean
+            });
+            if (error || !data) return null;
+            return String(data).trim() || null;
+        } catch (_) {
+            return null;
+        }
+    }
+
     async function signInAdmin(email, password) {
         const sb = getClient();
         if (!sb) throw new Error("Supabase client not loaded.");
@@ -364,6 +381,7 @@ const SupabaseSync = (() => {
         getConfig,
         setConfig,
         getClient,
+        resolveAdminEmail,
         signInAdmin,
         signInWithGoogle,
         signOutAdmin,

@@ -140,7 +140,7 @@
         window.addEventListener('DOMContentLoaded',async()=>{
             if(typeof SupabaseSync!=='undefined'){
                 const sess=await SupabaseSync.getAdminSession();
-                if(!sess.authenticated){window.location.replace('admin.html');return;}
+                if(!sess.authenticated&&_ss.getItem('local_admin_verified')!=='1'){window.location.replace('admin.html');return;}
             }
             document.documentElement.style.visibility='';
         });

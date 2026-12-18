@@ -195,3 +195,23 @@ AS $$
 $$;
 
 GRANT EXECUTE ON FUNCTION public.get_reaction_counts() TO anon, authenticated;
+
+-- Resolve admin email from username or email prefix for login
+CREATE OR REPLACE FUNCTION public.resolve_admin_email(p_identifier TEXT)
+RETURNS TEXT
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+    SELECT email
+    FROM auth.users
+    WHERE deleted_at IS NULL
+      AND (
+          lower(email) = lower(trim(p_identifier))
+          OR lower(split_part(email, '@', 1)) = lower(trim(p_identifier))
+          OR lower(coalesce(raw_user_meta_data->>'username', '')) = lower(trim(p_identifier))
+      )
+    LIMIT 1;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.resolve_admin_email(TEXT) TO anon, authenticated;

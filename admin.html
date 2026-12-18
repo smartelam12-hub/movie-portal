@@ -531,14 +531,51 @@
         const loginForm = document.getElementById("admin-login-form");
         const loginBtn = document.getElementById("admin-login-btn");
 
-        function resolveEmailFromIdentifier(identifier) {
+        async function resolveEmailFromIdentifier(identifier) {
             const clean = String(identifier || "").trim();
+            if (!clean) return null;
             if (clean.includes("@")) return clean;
+            const lower = clean.toLowerCase();
+
+            // 1. Check cached username -> email map
             try {
                 const map = JSON.parse(localStorage.getItem("admin_username_map") || "{}");
-                if (map[clean.toLowerCase()]) return map[clean.toLowerCase()];
+                if (map[lower]) return map[lower];
             } catch (_) {}
+
+            // 2. Check registered users in localStorage (users_db)
+            try {
+                const users = JSON.parse(localStorage.getItem("users_db") || "[]");
+                if (Array.isArray(users)) {
+                    const match = users.find(u => u && u.username && u.username.toLowerCase() === lower && u.email);
+                    if (match) return match.email;
+                }
+            } catch (_) {}
+
+            // 3. Resolve from Supabase auth.users via RPC
+            if (typeof SupabaseSync !== "undefined" && typeof SupabaseSync.resolveAdminEmail === "function") {
+                const remoteEmail = await SupabaseSync.resolveAdminEmail(clean);
+                if (remoteEmail) return remoteEmail;
+            }
             return null;
+        }
+
+        async function tryLocalRegisteredAdmin(identifier, password) {
+            const lower = String(identifier || "").trim().toLowerCase();
+            try {
+                const users = JSON.parse(localStorage.getItem("users_db") || "[]");
+                if (!Array.isArray(users)) return null;
+                const match = users.find(u =>
+                    u &&
+                    u.role === "admin" &&
+                    ((u.username && u.username.toLowerCase() === lower) || (u.email && u.email.toLowerCase() === lower))
+                );
+                if (!match || !match.passwordHash || !match.passwordSalt) return null;
+                const valid = await SecurityUtils.verifyPassword(password, match.passwordSalt, match.passwordHash);
+                return valid ? match : null;
+            } catch (_) {
+                return null;
+            }
         }
 
         loginForm.addEventListener("submit", async (e) => {
@@ -555,23 +592,44 @@
 
             const rawIdentifier = SecurityUtils.sanitizeText(document.getElementById("signin-identifier").value, 120);
             const password = pwInput.value;
-            const resolvedEmail = resolveEmailFromIdentifier(rawIdentifier);
-
-            if (!resolvedEmail) {
-                showStatus('Username not cached on this device yet. Please enter your full Mail ID (e.g. name@gmail.com) once; future logins can use your username.');
-                return;
-            }
 
             loginBtn.disabled = true;
             loginBtn.textContent = "Verifying...";
 
             try {
-                const data = await SupabaseSync.signInAdmin(resolvedEmail, password);
-                const authUser = data && data.user;
-                if (!authUser) throw new Error("Authentication failed.");
+                const resolvedEmail = await resolveEmailFromIdentifier(rawIdentifier);
+                let authUser = null;
 
-                showStatus("Login successful! Redirecting...", "success");
-                saveAdminSessionAndRedirect(authUser);
+                if (resolvedEmail) {
+                    try {
+                        const data = await SupabaseSync.signInAdmin(resolvedEmail, password);
+                        authUser = data && data.user;
+                    } catch (_) {
+                        authUser = null;
+                    }
+                }
+
+                if (authUser) {
+                    showStatus("Login successful! Redirecting...", "success");
+                    saveAdminSessionAndRedirect(authUser);
+                    return;
+                }
+
+                // Fallback: verify against already-registered local admin in users_db
+                const localAdmin = await tryLocalRegisteredAdmin(rawIdentifier, password);
+                if (localAdmin) {
+                    safeSession.setItem("local_admin_verified", "1");
+                    showStatus("Login successful! Redirecting...", "success");
+                    saveAdminSessionAndRedirect({
+                        id: localAdmin.id || localAdmin.username,
+                        email: localAdmin.email || `${localAdmin.username}@local`,
+                        user_metadata: { name: localAdmin.name || localAdmin.username }
+                    });
+                    return;
+                }
+
+                showStatus("Invalid mail ID / username or password.");
+                generateCaptcha();
             } catch (err) {
                 showStatus("Invalid mail ID / username or password.");
                 generateCaptcha();
