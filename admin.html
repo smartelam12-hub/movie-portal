@@ -411,7 +411,7 @@
             window.location.replace(isAllowedAdmin ? "management.html" : "index.html");
         }
 
-        // Handle Google OAuth redirect callback or existing active session
+        // Handle Google OAuth redirect callback ONLY (never auto-login on normal page visit)
         (async function checkOAuthOrSession() {
             try {
                 const urlParams = new URLSearchParams(window.location.search);
@@ -422,9 +422,15 @@
                     return;
                 }
 
+                const isOAuthCallback =
+                    urlParams.has("code") ||
+                    hashParams.has("access_token") ||
+                    hashParams.has("refresh_token");
+                if (!isOAuthCallback) return;
+
                 const sess = await SupabaseSync.getAdminSession();
                 if (sess && sess.authenticated && sess.user) {
-                    showStatus("Verified! Redirecting to Management Panel...", "success");
+                    showStatus("Verified! Redirecting...", "success");
                     saveAdminSessionAndRedirect(sess.user);
                 }
             } catch (_) {}

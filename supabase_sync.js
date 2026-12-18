@@ -277,6 +277,13 @@ const SupabaseSync = (() => {
     }
 
     async function signOutAdmin() {
+        try {
+            Object.keys(localStorage).forEach((k) => {
+                if (k.startsWith("sb-") && k.endsWith("-auth-token")) {
+                    localStorage.removeItem(k);
+                }
+            });
+        } catch (_) {}
         const sb = getClient();
         if (!sb) return;
         try {
