@@ -215,3 +215,96 @@ AS $$
 $$;
 
 GRANT EXECUTE ON FUNCTION public.resolve_admin_email(TEXT) TO anon, authenticated;
+
+-- Check if an admin account is already registered in auth.users
+CREATE OR REPLACE FUNCTION public.has_registered_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM auth.users
+        WHERE deleted_at IS NULL
+    );
+$$;
+
+GRANT EXECUTE ON FUNCTION public.has_registered_admin() TO anon, authenticated;
+
+-- ============================================================================
+-- User Login Requests (Admin Accept/Reject gate; approved = Admin Chat ONLY)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.user_access_requests (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    full_name TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    password_hash TEXT NOT NULL DEFAULT '',
+    password_salt TEXT NOT NULL DEFAULT '',
+    request_note TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_access_requests_status
+    ON public.user_access_requests (status, created_at DESC);
+
+ALTER TABLE public.user_access_requests ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_access_requests TO anon, authenticated;
+
+DROP POLICY IF EXISTS "Allow read user access requests" ON public.user_access_requests;
+CREATE POLICY "Allow read user access requests"
+    ON public.user_access_requests FOR SELECT
+    TO anon, authenticated
+    USING (true);
+
+DROP POLICY IF EXISTS "Allow insert user access requests" ON public.user_access_requests;
+CREATE POLICY "Allow insert user access requests"
+    ON public.user_access_requests FOR INSERT
+    TO anon, authenticated
+    WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow update user access requests" ON public.user_access_requests;
+CREATE POLICY "Allow update user access requests"
+    ON public.user_access_requests FOR UPDATE
+    TO anon, authenticated
+    USING (true)
+    WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow delete user access requests" ON public.user_access_requests;
+CREATE POLICY "Allow delete user access requests"
+    ON public.user_access_requests FOR DELETE
+    TO anon, authenticated
+    USING (true);
+
+-- ============================================================================
+-- Direct Admin Chat Messages (only for Admin-approved users)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.admin_direct_messages (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_username TEXT NOT NULL,
+    sender_role TEXT NOT NULL CHECK (sender_role IN ('user', 'admin')),
+    sender_name TEXT NOT NULL DEFAULT '',
+    message_text TEXT NOT NULL CHECK (char_length(trim(message_text)) BETWEEN 1 AND 1000),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_direct_messages_user_created
+    ON public.admin_direct_messages (user_username, created_at ASC);
+
+ALTER TABLE public.admin_direct_messages ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON TABLE public.admin_direct_messages TO anon, authenticated;
+
+DROP POLICY IF EXISTS "Allow read admin direct messages" ON public.admin_direct_messages;
+CREATE POLICY "Allow read admin direct messages"
+    ON public.admin_direct_messages FOR SELECT
+    TO anon, authenticated
+    USING (true);
+
+DROP POLICY IF EXISTS "Allow insert admin direct messages" ON public.admin_direct_messages;
+CREATE POLICY "Allow insert admin direct messages"
+    ON public.admin_direct_messages FOR INSERT
+    TO anon, authenticated
+    WITH CHECK (true);

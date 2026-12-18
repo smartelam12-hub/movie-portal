@@ -140,7 +140,8 @@
         window.addEventListener('DOMContentLoaded',async()=>{
             if(typeof SupabaseSync!=='undefined'){
                 const sess=await SupabaseSync.getAdminSession();
-                if(!sess.authenticated&&_ss.getItem('local_admin_verified')!=='1'){window.location.replace('admin.html');return;}
+                const isLocalAdmin=_ss.getItem('local_admin_verified')==='1'&&SupabaseSync.isAdminEmail(_cu.email);
+                if((!sess.authenticated||!sess.isAdmin)&&!isLocalAdmin){window.location.replace(sess.authenticated?'index.html':'admin.html');return;}
             }
             document.documentElement.style.visibility='';
         });
