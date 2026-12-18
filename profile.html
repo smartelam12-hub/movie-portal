@@ -834,6 +834,24 @@
                     </div>
                 </div>
 
+                <!-- Admin Profile: Update Login Username & Password (Admin ONLY) -->
+                <div class="profile-card" id="admin-credentials-card" style="display:none; border:1px solid rgba(10,255,235,0.28);">
+                    <h3><i class="fa-solid fa-user-lock" style="color:var(--accent-cyan);"></i> Admin Login Credentials</h3>
+                    <p style="font-size:0.82rem; color:var(--text-muted); margin:0 0 14px 0;">Update your Admin Username and Password so you can log back in after signing out.</p>
+                    <form id="profile-admin-creds-form">
+                        <div style="margin-bottom:12px;">
+                            <label for="prof-admin-username" style="display:block; font-size:0.82rem; font-weight:600; margin-bottom:5px; color:#d1d5db;">Admin Username</label>
+                            <input type="text" id="prof-admin-username" class="em-inp" required minlength="3" placeholder="e.g. ElamparithiS">
+                        </div>
+                        <div style="margin-bottom:12px;">
+                            <label for="prof-admin-password" style="display:block; font-size:0.82rem; font-weight:600; margin-bottom:5px; color:#d1d5db;">New Password (min 6 chars, leave blank to keep current)</label>
+                            <input type="password" id="prof-admin-password" class="em-inp" minlength="6" placeholder="Enter new password">
+                        </div>
+                        <button type="submit" id="btn-save-admin-creds" class="btn btn-primary" style="width:100%; justify-content:center; padding:10px; font-weight:700;"><i class="fa-solid fa-key" style="margin-right:6px;"></i>Update Admin Username &amp; Password</button>
+                    </form>
+                    <div id="prof-admin-creds-msg" style="display:none; margin-top:10px; font-size:0.82rem; padding:8px 10px; border-radius:8px;"></div>
+                </div>
+
             </div>
 
         </div>
@@ -908,6 +926,9 @@
     </div>
 
     <!-- Dashboard Controller Logic -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="security.js?v=2"></script>
+    <script src="supabase_sync.js?v=9"></script>
     <script src="github_sync.js?v=10"></script>
     <script>
         const safeSession = {
@@ -945,6 +966,96 @@
             alert("Please log in to access your profile.");
             window.location.href = "admin.html";
         }
+
+        // Admin Credentials Update (Profile Page)
+        (function initAdminCredentialsCard() {
+            const card = document.getElementById("admin-credentials-card");
+            const form = document.getElementById("profile-admin-creds-form");
+            const msgEl = document.getElementById("prof-admin-creds-msg");
+            if (!card || !form || !currentUser) return;
+            const isAllowedAdmin =
+                currentUser.role === "admin" &&
+                typeof SupabaseSync !== "undefined" &&
+                typeof SupabaseSync.isAdminEmail === "function" &&
+                SupabaseSync.isAdminEmail(currentUser.email);
+            if (!isAllowedAdmin) return;
+
+            card.style.display = "block";
+            const unameInput = document.getElementById("prof-admin-username");
+            const pwInput = document.getElementById("prof-admin-password");
+            unameInput.value = currentUser.username || "";
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const newUsername = (unameInput.value || "").trim().replace(/\s+/g, "");
+                const newPassword = pwInput.value || "";
+                const btn = document.getElementById("btn-save-admin-creds");
+
+                if (!newUsername || newUsername.length < 3) {
+                    msgEl.textContent = "Username must be at least 3 characters.";
+                    msgEl.style.display = "block";
+                    msgEl.style.color = "#ff8fa3";
+                    msgEl.style.background = "rgba(255,68,102,0.14)";
+                    return;
+                }
+                if (newPassword && newPassword.length < 6) {
+                    msgEl.textContent = "Password must be at least 6 characters.";
+                    msgEl.style.display = "block";
+                    msgEl.style.color = "#ff8fa3";
+                    msgEl.style.background = "rgba(255,68,102,0.14)";
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.textContent = "Updating...";
+                try {
+                    await SupabaseSync.updateAdminCredentials({
+                        username: newUsername,
+                        password: newPassword || undefined
+                    });
+
+                    // Update local session, username cache, and hashed backup
+                    currentUser.username = newUsername;
+                    safeSession.setItem("current_user", JSON.stringify(currentUser));
+                    if (currentUser.email) {
+                        const map = JSON.parse(safeStorage.getItem("admin_username_map") || "{}");
+                        map[newUsername.toLowerCase()] = currentUser.email;
+                        safeStorage.setItem("admin_username_map", JSON.stringify(map));
+                    }
+                    if (newPassword && typeof SecurityUtils !== "undefined") {
+                        const { salt, hash } = await SecurityUtils.hashPassword(newPassword);
+                        const users = JSON.parse(safeStorage.getItem("users_db") || "[]");
+                        const filtered = Array.isArray(users) ? users.filter(u => u && u.email !== currentUser.email) : [];
+                        filtered.push({
+                            id: currentUser.id || newUsername,
+                            name: currentUser.name || newUsername,
+                            username: newUsername,
+                            email: currentUser.email,
+                            passwordHash: hash,
+                            passwordSalt: salt,
+                            status: "approved",
+                            role: "admin"
+                        });
+                        safeStorage.setItem("users_db", JSON.stringify(filtered));
+                    }
+
+                    pwInput.value = "";
+                    msgEl.textContent = "Admin username & password updated! You can now log in with this username and password after signing out.";
+                    msgEl.style.display = "block";
+                    msgEl.style.color = "var(--accent-cyan)";
+                    msgEl.style.background = "rgba(10,255,235,0.12)";
+                    renderProfile();
+                } catch (err) {
+                    msgEl.textContent = (err && err.message) ? err.message : "Failed to update admin credentials.";
+                    msgEl.style.display = "block";
+                    msgEl.style.color = "#ff8fa3";
+                    msgEl.style.background = "rgba(255,68,102,0.14)";
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-key" style="margin-right:6px;"></i>Update Admin Username &amp; Password';
+                }
+            });
+        })();
 
         // Initialize lists
         function renderProfile() {

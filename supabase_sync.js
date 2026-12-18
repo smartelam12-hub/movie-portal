@@ -284,6 +284,24 @@ const SupabaseSync = (() => {
         } catch (_) {}
     }
 
+    async function updateAdminCredentials({ username, password }) {
+        const sb = getClient();
+        if (!sb) throw new Error("Supabase client not loaded.");
+        const payload = {};
+        if (username && String(username).trim()) {
+            payload.data = { username: String(username).trim() };
+        }
+        if (password && String(password).length >= 6) {
+            payload.password = String(password);
+        }
+        if (!payload.data && !payload.password) {
+            throw new Error("Enter a new username or password (min 6 characters).");
+        }
+        const { data, error } = await sb.auth.updateUser(payload);
+        if (error) throw error;
+        return data;
+    }
+
     async function getAdminSession() {
         const sb = getClient();
         if (!sb) return { authenticated: false, isAdmin: false, user: null };
@@ -535,6 +553,7 @@ const SupabaseSync = (() => {
         signInAdmin,
         signInWithGoogle,
         signOutAdmin,
+        updateAdminCredentials,
         getAdminSession,
         loadMovies,
         upsertMovie,

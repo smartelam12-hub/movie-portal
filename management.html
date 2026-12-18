@@ -362,6 +362,23 @@
                     <button type="button" class="btn" id="btn-optimize-db" style="width: 100%; justify-content: center; font-size: 0.85rem; padding: 10px 14px; font-weight: 700; background: rgba(255,179,0,0.12); border: 1px solid #ffb300; color: #ffb300;"><i class="fa-solid fa-compress"></i> Optimize & Compress Images</button>
                 </div>
 
+                <!-- Admin Profile: Update Login Username & Password -->
+                <div class="action-card glass-panel" style="border: 1px solid rgba(10, 255, 235, 0.22); background: rgba(10, 255, 235, 0.02); margin-bottom: 20px;">
+                    <h3 style="color: var(--accent-cyan);"><i class="fa-solid fa-user-lock"></i> Admin Login Profile</h3>
+                    <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 10px;">Set or update your Admin Username &amp; Password so you can log in after signing out.</p>
+                    <form id="mgmt-admin-creds-form">
+                        <div style="margin-bottom: 8px;">
+                            <label class="em-lbl" style="font-size: 0.72rem;">Admin Username</label>
+                            <input type="text" id="mgmt-admin-username" class="em-inp" style="padding: 7px 10px; font-size: 0.8rem;" required minlength="3" placeholder="e.g. ElamparithiS">
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <label class="em-lbl" style="font-size: 0.72rem;">New Password (min 6 chars)</label>
+                            <input type="password" id="mgmt-admin-password" class="em-inp" style="padding: 7px 10px; font-size: 0.8rem;" minlength="6" placeholder="Leave blank to keep current">
+                        </div>
+                        <button type="submit" id="btn-mgmt-save-creds" class="btn btn-primary" style="width: 100%; justify-content: center; font-size: 0.8rem; padding: 8px 12px;"><i class="fa-solid fa-key"></i> Update Username &amp; Password</button>
+                    </form>
+                </div>
+
                 <div class="action-card glass-panel" style="border: 1px solid rgba(255, 74, 96, 0.15); background: rgba(255, 74, 96, 0.02);">
                     <h3 style="color: #ff4a60;"><i class="fa-solid fa-triangle-exclamation"></i> Danger Zone</h3>
                     <p>Permanently wipe the entire movies catalog and reload the default catalog dataset seed.</p>
@@ -614,7 +631,7 @@
     <!-- Management Dashboard Logic -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="security.js?v=1"></script>
-    <script src="supabase_sync.js?v=8"></script>
+    <script src="supabase_sync.js?v=9"></script>
     <script src="github_sync.js?v=11"></script>
     <script>
         function showNotification(title, message, isSuccess = true) {
@@ -1379,6 +1396,68 @@
         const btnRefreshReqs = document.getElementById("btn-refresh-user-requests");
         if (btnRefreshReqs) btnRefreshReqs.addEventListener("click", renderUserRequests);
         renderUserRequests();
+
+        // Admin Login Profile (Update Username & Password)
+        (function initMgmtAdminProfile() {
+            const form = document.getElementById("mgmt-admin-creds-form");
+            const unameInput = document.getElementById("mgmt-admin-username");
+            const pwInput = document.getElementById("mgmt-admin-password");
+            if (!form || !unameInput || !currentUser) return;
+            unameInput.value = currentUser.username || "";
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const newUsername = (unameInput.value || "").trim().replace(/\s+/g, "");
+                const newPassword = pwInput.value || "";
+                const btn = document.getElementById("btn-mgmt-save-creds");
+                if (!newUsername || newUsername.length < 3) {
+                    showNotification("Invalid Username", "Username must be at least 3 characters.", false);
+                    return;
+                }
+                if (newPassword && newPassword.length < 6) {
+                    showNotification("Invalid Password", "Password must be at least 6 characters.", false);
+                    return;
+                }
+                btn.disabled = true;
+                btn.textContent = "Updating...";
+                try {
+                    await SupabaseSync.updateAdminCredentials({
+                        username: newUsername,
+                        password: newPassword || undefined
+                    });
+                    currentUser.username = newUsername;
+                    safeSession.setItem("current_user", JSON.stringify(currentUser));
+                    if (currentUser.email) {
+                        const map = JSON.parse(safeStorage.getItem("admin_username_map") || "{}");
+                        map[newUsername.toLowerCase()] = currentUser.email;
+                        safeStorage.setItem("admin_username_map", JSON.stringify(map));
+                    }
+                    if (newPassword && typeof SecurityUtils !== "undefined") {
+                        const { salt, hash } = await SecurityUtils.hashPassword(newPassword);
+                        const users = JSON.parse(safeStorage.getItem("users_db") || "[]");
+                        const filtered = Array.isArray(users) ? users.filter(u => u && u.email !== currentUser.email) : [];
+                        filtered.push({
+                            id: currentUser.id || newUsername,
+                            name: currentUser.name || newUsername,
+                            username: newUsername,
+                            email: currentUser.email,
+                            passwordHash: hash,
+                            passwordSalt: salt,
+                            status: "approved",
+                            role: "admin"
+                        });
+                        safeStorage.setItem("users_db", JSON.stringify(filtered));
+                    }
+                    pwInput.value = "";
+                    showNotification("Admin Profile Updated", "You can now log in with this username and password after signing out.", true);
+                } catch (err) {
+                    showNotification("Update Failed", (err && err.message) ? err.message : "Could not update credentials.", false);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-key"></i> Update Username &amp; Password';
+                }
+            });
+        })();
     </script>
 </body>
 </html>

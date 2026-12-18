@@ -1505,8 +1505,12 @@ document.addEventListener("DOMContentLoaded", () => {
         e.preventDefault();
         currentUser = null;
         safeSession.removeItem("current_user");
+        safeSession.removeItem("local_admin_verified");
         safeStorage.removeItem("current_user");
-                updateAuthUI();
+        if (typeof SupabaseSync !== "undefined" && typeof SupabaseSync.signOutAdmin === "function") {
+            SupabaseSync.signOutAdmin();
+        }
+        updateAuthUI();
         renderCatalog();
         alert("You have successfully signed out.");
     };
