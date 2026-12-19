@@ -34,14 +34,10 @@
                 <a href="upload.html" class="nav-link" id="btn-upload-toggle" style="display: none;"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Movie</a>
                 <a href="management.html" class="nav-link" id="btn-admin-toggle" style="display: none;"><i class="fa-solid fa-sliders"></i> Management Panel</a>
                 
-                <!-- Guest View: User Access Request Link -->
-                <a href="#" class="nav-link" id="btn-user-access-open" style="font-weight: 600;"><i class="fa-solid fa-user-shield"></i> User Login</a>
+                <!-- Guest View: Public catalog (Admin login is hidden in footer) -->
                 <span id="btn-nav-signup" style="display: none;"></span>
-
-                <!-- Approved User Direct Admin Chat Trigger -->
-                <a href="#" class="nav-link" id="btn-user-chat-open" style="display: none; font-weight: 600; color: var(--accent-cyan);"><i class="fa-solid fa-comments"></i> Chat with Admin</a>
                 
-                <!-- Logged In View: User Avatar Dropdown -->
+                <!-- Logged In View: Admin Avatar Dropdown -->
                 <div class="user-menu-container" id="user-menu-container" style="display: none;">
                     <button class="user-menu-trigger" id="user-menu-trigger">
                         <i class="fa-solid fa-circle-user"></i>
@@ -49,7 +45,6 @@
                         <i class="fa-solid fa-caret-down"></i>
                     </button>
                     <div class="user-dropdown-menu" id="user-dropdown-menu">
-                        <a href="#" id="dropdown-btn-admin-chat" style="display: none; color: var(--accent-cyan);"><i class="fa-solid fa-comments"></i> Direct Admin Chat</a>
                         <a href="profile.html" id="dropdown-btn-profile"><i class="fa-solid fa-id-card"></i> My Profile</a>
                         <a href="#" id="dropdown-btn-signout" style="color: var(--accent-red);"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</a>
                     </div>
@@ -80,8 +75,7 @@
             
             <div class="drawer-divider" style="height: 1px; background: rgba(255, 255, 255, 0.1); margin: 15px 0;"></div>
             
-            <!-- Guest View: User Access Request Link -->
-            <a href="#" class="drawer-link" id="btn-user-access-open-mobile" style="text-align: center; justify-content: center; font-weight: 600; background: rgba(10,255,235,0.08); border: 1px solid rgba(10,255,235,0.22); margin-bottom: 10px; color: var(--accent-cyan);"><i class="fa-solid fa-user-shield"></i> User Login / Request</a>
+            <!-- Guest View: Public catalog (Admin login is hidden in footer) -->
             <span id="btn-nav-signup-mobile" style="display: none;"></span>
             
             <!-- Logged In View -->
@@ -90,7 +84,6 @@
                     <i class="fa-solid fa-circle-user" style="font-size: 1.5rem; color: var(--accent-cyan);"></i>
                     <span id="mobile-user-display-name" style="font-weight: 700; color: #fff;">Username</span>
                 </div>
-                <a href="#" class="drawer-link" id="btn-user-chat-open-mobile" style="display: none; color: var(--accent-cyan);"><i class="fa-solid fa-comments"></i> Chat with Admin</a>
                 <a href="profile.html" class="drawer-link" id="dropdown-btn-profile-mobile"><i class="fa-solid fa-id-card"></i> My Profile</a>
                 <a href="#" class="drawer-link" id="dropdown-btn-signout-mobile" style="color: var(--accent-red);"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</a>
             </div>
@@ -381,88 +374,6 @@
 
     <!-- Admin Login has been migrated to dedicated admin.html page -->
 
-    <!-- User Login Request Modal (Approval Required; Approved = Direct Admin Chat Only) -->
-    <div id="user-access-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(3,4,9,0.82); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px;">
-        <div class="glass-panel" style="width:100%; max-width:430px; padding:26px; border-radius:16px; position:relative; border:1px solid rgba(10,255,235,0.22);">
-            <button type="button" id="user-access-close" aria-label="Close" style="position:absolute; top:14px; right:14px; background:none; border:none; color:#9ca3af; font-size:1.25rem; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
-            <h3 style="margin:0 0 6px 0; color:#fff; font-size:1.25rem;"><i class="fa-solid fa-user-shield" style="color:var(--accent-cyan); margin-right:8px;"></i>User Access &amp; Admin Chat</h3>
-            <p style="margin:0 0 16px 0; font-size:0.82rem; color:var(--text-muted);">Login requires Admin approval. Approved users get Direct Admin Chat access only.</p>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; background:rgba(255,255,255,0.04); padding:4px; border-radius:9px;">
-                <button type="button" id="ua-tab-login" style="padding:8px; border-radius:7px; border:1px solid rgba(10,255,235,0.35); background:rgba(10,255,235,0.14); color:var(--accent-cyan); font-weight:600; cursor:pointer;">User Login</button>
-                <button type="button" id="ua-tab-request" style="padding:8px; border-radius:7px; border:1px solid transparent; background:transparent; color:var(--text-muted); font-weight:600; cursor:pointer;">Request Access</button>
-            </div>
-
-            <div id="ua-status-banner" style="display:none; padding:10px 12px; border-radius:8px; font-size:0.84rem; margin-bottom:14px; line-height:1.4;"></div>
-
-            <button type="button" id="ua-google-btn" style="width:100%; display:flex; align-items:center; justify-content:center; gap:10px; padding:10px 14px; border-radius:8px; background:#fff; color:#1f2937; font-weight:700; font-size:0.9rem; border:none; cursor:pointer; margin-bottom:14px;">
-                <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
-                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-                </svg>
-                <span>Continue with Google (User Chat)</span>
-            </button>
-
-            <form id="ua-login-form">
-                <div style="margin-bottom:12px;">
-                    <label for="ua-login-id" style="display:block; margin-bottom:5px; font-size:0.85rem; font-weight:600;">Username or Email</label>
-                    <input type="text" id="ua-login-id" required placeholder="username or email" style="width:100%; padding:10px 12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); border-radius:8px; color:#fff;">
-                </div>
-                <div style="margin-bottom:16px;">
-                    <label for="ua-login-pw" style="display:block; margin-bottom:5px; font-size:0.85rem; font-weight:600;">Password</label>
-                    <input type="password" id="ua-login-pw" required placeholder="Enter your password" style="width:100%; padding:10px 12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); border-radius:8px; color:#fff;">
-                </div>
-                <button type="submit" id="ua-login-btn" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px; border-radius:8px; font-weight:700;">Log In (Approved Users)</button>
-            </form>
-
-            <form id="ua-request-form" style="display:none;">
-                <div style="margin-bottom:10px;">
-                    <label for="ua-req-name" style="display:block; margin-bottom:4px; font-size:0.84rem; font-weight:600;">Full Name</label>
-                    <input type="text" id="ua-req-name" required placeholder="Your Name" style="width:100%; padding:9px 12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); border-radius:8px; color:#fff;">
-                </div>
-                <div style="margin-bottom:10px;">
-                    <label for="ua-req-username" style="display:block; margin-bottom:4px; font-size:0.84rem; font-weight:600;">Username</label>
-                    <input type="text" id="ua-req-username" required placeholder="Choose username" style="width:100%; padding:9px 12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); border-radius:8px; color:#fff;">
-                </div>
-                <div style="margin-bottom:10px;">
-                    <label for="ua-req-email" style="display:block; margin-bottom:4px; font-size:0.84rem; font-weight:600;">Email / Google Mail</label>
-                    <input type="email" id="ua-req-email" required placeholder="you@gmail.com" style="width:100%; padding:9px 12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); border-radius:8px; color:#fff;">
-                </div>
-                <div style="margin-bottom:10px;">
-                    <label for="ua-req-pw" style="display:block; margin-bottom:4px; font-size:0.84rem; font-weight:600;">Password (min 6 chars)</label>
-                    <input type="password" id="ua-req-pw" required minlength="6" placeholder="Create password" style="width:100%; padding:9px 12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); border-radius:8px; color:#fff;">
-                </div>
-                <div style="margin-bottom:14px;">
-                    <label for="ua-req-note" style="display:block; margin-bottom:4px; font-size:0.84rem; font-weight:600;">Reason for Admin Chat Request</label>
-                    <input type="text" id="ua-req-note" placeholder="e.g. Movie request or support" maxlength="200" style="width:100%; padding:9px 12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); border-radius:8px; color:#fff;">
-                </div>
-                <button type="submit" id="ua-req-btn" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px; border-radius:8px; font-weight:700;">Send Login Request to Admin</button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Approved User Direct Admin Chat Modal -->
-    <div id="user-direct-chat-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(3,4,9,0.82); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px;">
-        <div class="glass-panel" style="width:100%; max-width:460px; padding:20px; border-radius:16px; position:relative; border:1px solid rgba(10,255,235,0.28); display:flex; flex-direction:column; max-height:80vh;">
-            <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.1);">
-                <div>
-                    <h3 style="margin:0; font-size:1.1rem; color:#fff;"><i class="fa-solid fa-comments" style="color:var(--accent-cyan); margin-right:8px;"></i>Direct Chat with Admin</h3>
-                    <span style="font-size:0.75rem; color:var(--text-muted);">Approved user channel • Upload &amp; Management remain Admin-only</span>
-                </div>
-                <button type="button" id="user-chat-close" aria-label="Close Chat" style="background:none; border:none; color:#9ca3af; font-size:1.25rem; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div id="user-chat-messages" style="flex:1; overflow-y:auto; padding:14px 4px; display:flex; flex-direction:column; gap:10px; min-height:240px;"></div>
-            <form id="user-chat-form" style="display:flex; gap:8px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.1);">
-                <input type="text" id="user-chat-input" required maxlength="1000" placeholder="Message Admin directly..." style="flex:1; padding:10px 12px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:8px; color:#fff;">
-                <button type="submit" class="btn btn-primary" style="padding:10px 16px; border-radius:8px;"><i class="fa-solid fa-paper-plane"></i></button>
-            </form>
-        </div>
-    </div>
-
-
-
     <!-- Floating AI Movie Assistant (Bottom-Right) -->
     <div id="ai-agent-root" class="ai-agent-root">
         <div id="ai-agent-panel" class="ai-agent-panel" aria-hidden="true">
@@ -500,10 +411,10 @@
     <script defer src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script defer src="security.js?v=2"></script>
-    <script defer src="supabase_sync.js?v=8"></script>
+    <script defer src="supabase_sync.js?v=10"></script>
     <script defer src="github_sync.js?v=12"></script>
     <script defer src="movies.js?v=12"></script>
-    <script defer src="app.js?v=22"></script>
+    <script defer src="app.js?v=23"></script>
     <script defer src="ai-agent.js?v=2"></script>
 </body>
 </html>

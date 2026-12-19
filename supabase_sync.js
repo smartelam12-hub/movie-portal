@@ -216,37 +216,6 @@ const SupabaseSync = (() => {
         }
     }
 
-    async function hasRegisteredAdmin() {
-        const sb = getClient();
-        if (!sb) return false;
-        try {
-            const { data, error } = await sb.rpc("has_registered_admin");
-            if (error) return false;
-            return Boolean(data);
-        } catch (_) {
-            return false;
-        }
-    }
-
-    async function registerAdmin({ email, password, username, name }) {
-        const sb = getClient();
-        if (!sb) throw new Error("Supabase client not loaded.");
-        const { data, error } = await sb.auth.signUp({
-            email: String(email || "").trim(),
-            password: String(password || ""),
-            options: {
-                data: {
-                    username: String(username || "").trim(),
-                    name: String(name || "").trim(),
-                    full_name: String(name || "").trim()
-                },
-                emailRedirectTo: window.location.origin + window.location.pathname
-            }
-        });
-        if (error) throw error;
-        return data;
-    }
-
     async function signInAdmin(email, password) {
         const sb = getClient();
         if (!sb) throw new Error("Supabase client not loaded.");
@@ -439,124 +408,12 @@ const SupabaseSync = (() => {
         }
     }
 
-    async function getUserAccessRequest(identifier) {
-        const clean = String(identifier || "").trim().toLowerCase();
-        if (!clean) return null;
-        const sb = getClient();
-        if (!sb) return null;
-        try {
-            const { data, error } = await sb
-                .from("user_access_requests")
-                .select("*")
-                .or(`username.ilike.${clean},email.ilike.${clean}`)
-                .limit(1)
-                .maybeSingle();
-            if (error) throw error;
-            return data || null;
-        } catch (e) {
-            console.warn("[SupabaseSync] getUserAccessRequest failed:", e.message);
-            return null;
-        }
-    }
-
-    async function submitUserAccessRequest({ username, fullName, email, passwordHash, passwordSalt, note }) {
-        const sb = getClient();
-        if (!sb) throw new Error("Supabase client not loaded.");
-        const cleanUser = String(username || "").trim().toLowerCase();
-        const { data, error } = await sb
-            .from("user_access_requests")
-            .upsert(
-                {
-                    username: cleanUser,
-                    full_name: String(fullName || "").trim().slice(0, 80),
-                    email: String(email || "").trim().slice(0, 120),
-                    password_hash: String(passwordHash || ""),
-                    password_salt: String(passwordSalt || ""),
-                    request_note: String(note || "").trim().slice(0, 240),
-                    status: "pending",
-                    updated_at: new Date().toISOString()
-                },
-                { onConflict: "username" }
-            )
-            .select("*")
-            .single();
-        if (error) throw error;
-        return data;
-    }
-
-    async function listUserAccessRequests() {
-        const sb = getClient();
-        if (!sb) return [];
-        try {
-            const { data, error } = await sb
-                .from("user_access_requests")
-                .select("id, username, full_name, email, request_note, status, created_at, updated_at")
-                .order("created_at", { ascending: false });
-            if (error) throw error;
-            return Array.isArray(data) ? data : [];
-        } catch (e) {
-            console.warn("[SupabaseSync] listUserAccessRequests failed:", e.message);
-            return [];
-        }
-    }
-
-    async function updateUserAccessStatus(id, status) {
-        const sb = getClient();
-        if (!sb) throw new Error("Supabase client not loaded.");
-        const { data, error } = await sb
-            .from("user_access_requests")
-            .update({ status, updated_at: new Date().toISOString() })
-            .eq("id", id)
-            .select("id, username, full_name, email, status")
-            .single();
-        if (error) throw error;
-        return data;
-    }
-
-    async function loadDirectMessages(userUsername) {
-        const sb = getClient();
-        if (!sb) return [];
-        const cleanUser = String(userUsername || "").trim().toLowerCase();
-        if (!cleanUser) return [];
-        try {
-            const { data, error } = await sb
-                .from("admin_direct_messages")
-                .select("id, user_username, sender_role, sender_name, message_text, created_at")
-                .eq("user_username", cleanUser)
-                .order("created_at", { ascending: true });
-            if (error) throw error;
-            return Array.isArray(data) ? data : [];
-        } catch (e) {
-            console.warn("[SupabaseSync] loadDirectMessages failed:", e.message);
-            return [];
-        }
-    }
-
-    async function sendDirectMessage({ userUsername, senderRole, senderName, messageText }) {
-        const sb = getClient();
-        if (!sb) throw new Error("Supabase client not loaded.");
-        const { data, error } = await sb
-            .from("admin_direct_messages")
-            .insert({
-                user_username: String(userUsername || "").trim().toLowerCase(),
-                sender_role: senderRole === "admin" ? "admin" : "user",
-                sender_name: String(senderName || "User").trim().slice(0, 60),
-                message_text: String(messageText || "").trim().slice(0, 1000)
-            })
-            .select("id, user_username, sender_role, sender_name, message_text, created_at")
-            .single();
-        if (error) throw error;
-        return data;
-    }
-
     return {
         getConfig,
         setConfig,
         getClient,
         isAdminEmail,
         resolveAdminEmail,
-        hasRegisteredAdmin,
-        registerAdmin,
         signInAdmin,
         signInWithGoogle,
         signOutAdmin,
@@ -576,12 +433,6 @@ const SupabaseSync = (() => {
         getSiteViews,
         incrementSiteViews,
         toDbRow,
-        fromDbRow,
-        getUserAccessRequest,
-        submitUserAccessRequest,
-        listUserAccessRequests,
-        updateUserAccessStatus,
-        loadDirectMessages,
-        sendDirectMessage
+        fromDbRow
     };
 })();

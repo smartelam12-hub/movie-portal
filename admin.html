@@ -218,34 +218,6 @@
             background: rgba(10, 255, 235, 0.08);
             border: 1px solid rgba(10, 255, 235, 0.25);
         }
-
-        .auth-tabs {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            padding: 4px;
-            margin-bottom: 18px;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .auth-tab-btn {
-            padding: 9px 12px;
-            border: none;
-            border-radius: 7px;
-            background: transparent;
-            color: var(--text-muted);
-            font-family: inherit;
-            font-weight: 600;
-            font-size: 0.88rem;
-            cursor: pointer;
-            transition: background 0.2s, color 0.2s;
-        }
-        .auth-tab-btn.active {
-            background: rgba(10, 255, 235, 0.14);
-            color: var(--accent-cyan);
-            border: 1px solid rgba(10, 255, 235, 0.35);
-        }
     </style>
 </head>
 <body>
@@ -263,12 +235,6 @@
         </div>
 
         <div id="login-status-banner" class="login-status-banner" role="alert"></div>
-
-        <!-- Auth Mode Tabs -->
-        <div class="auth-tabs" role="tablist">
-            <button type="button" class="auth-tab-btn active" id="tab-btn-signin" role="tab" aria-selected="true">Sign In</button>
-            <button type="button" class="auth-tab-btn" id="tab-btn-register" role="tab" aria-selected="false">Register Admin</button>
-        </div>
 
         <!-- Security Captcha Verification Widget -->
         <div class="captcha-wrapper" style="margin-bottom: 20px; padding: 14px; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px dashed rgba(255,255,255,0.14);">
@@ -311,40 +277,12 @@
                 <button type="submit" id="admin-login-btn" class="btn btn-primary btn-glowing w-full" style="width: 100%; justify-content: center; padding: 12px; font-weight: 700; font-size: 1rem; border-radius: 8px;">Log In as Admin</button>
             </form>
         </div>
-
-        <!-- Register Admin Panel -->
-        <div id="admin-register-panel" style="display: none;">
-            <form id="admin-register-form">
-                <div class="form-group" style="margin-bottom: 14px;">
-                    <label for="reg-name" style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Full Name</label>
-                    <input type="text" id="reg-name" required autocomplete="name" placeholder="e.g. Smart Elam" style="width: 100%; padding: 11px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none;" onfocus="this.style.borderColor='var(--accent-cyan)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
-                </div>
-                <div class="form-group" style="margin-bottom: 14px;">
-                    <label for="reg-username" style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Admin Username</label>
-                    <input type="text" id="reg-username" required autocomplete="username" placeholder="e.g. ElamparithiS" style="width: 100%; padding: 11px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none;" onfocus="this.style.borderColor='var(--accent-cyan)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
-                </div>
-                <div class="form-group" style="margin-bottom: 14px;">
-                    <label for="reg-email" style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Google Mail / Email ID</label>
-                    <input type="email" id="reg-email" required autocomplete="email" placeholder="you@gmail.com" style="width: 100%; padding: 11px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none;" onfocus="this.style.borderColor='var(--accent-cyan)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
-                </div>
-                <div class="form-group" style="margin-bottom: 14px;">
-                    <label for="reg-password" style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Password (min 6 characters)</label>
-                    <input type="password" id="reg-password" required minlength="6" autocomplete="new-password" placeholder="Create strong password" style="width: 100%; padding: 11px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none;" onfocus="this.style.borderColor='var(--accent-cyan)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
-                </div>
-                <div class="form-group" style="margin-bottom: 20px;">
-                    <label for="reg-confirm-password" style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Confirm Password</label>
-                    <input type="password" id="reg-confirm-password" required minlength="6" autocomplete="new-password" placeholder="Re-enter password" style="width: 100%; padding: 11px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none;" onfocus="this.style.borderColor='var(--accent-cyan)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
-                </div>
-
-                <button type="submit" id="admin-register-btn" class="btn btn-primary btn-glowing w-full" style="width: 100%; justify-content: center; padding: 12px; font-weight: 700; font-size: 1rem; border-radius: 8px;">Register Admin Account</button>
-            </form>
-        </div>
     </div>
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="security.js?v=1"></script>
-    <script src="supabase_sync.js?v=8"></script>
+    <script src="supabase_sync.js?v=10"></script>
     <script>
         const safeSession = {
             _fallback: {},
@@ -378,9 +316,9 @@
             statusBanner.className = "login-status-banner";
         }
 
-        function saveAdminSessionAndRedirect(authUser) {
+        async function saveAdminSessionAndRedirect(authUser) {
             const email = authUser.email || "";
-            const username = email.includes("@") ? email.split("@")[0] : (authUser.id || "user");
+            const username = email.includes("@") ? email.split("@")[0] : (authUser.id || "admin");
             const displayName =
                 (authUser.user_metadata && (authUser.user_metadata.full_name || authUser.user_metadata.name)) ||
                 username;
@@ -389,26 +327,34 @@
                 typeof SupabaseSync.isAdminEmail === "function" &&
                 SupabaseSync.isAdminEmail(email);
 
-            if (isAllowedAdmin && email && username) {
+            if (!isAllowedAdmin) {
+                try { window.sessionStorage.removeItem("local_admin_verified"); } catch (_) {}
+                try { window.sessionStorage.removeItem("current_user"); } catch (_) {}
+                if (typeof SupabaseSync !== "undefined" && typeof SupabaseSync.signOutAdmin === "function") {
+                    await SupabaseSync.signOutAdmin();
+                }
+                showStatus("Access denied. Only authorized admin accounts can log in.");
+                return;
+            }
+
+            if (email && username) {
                 try {
                     const map = JSON.parse(localStorage.getItem("admin_username_map") || "{}");
                     map[username.toLowerCase()] = email;
                     localStorage.setItem("admin_username_map", JSON.stringify(map));
                 } catch (_) {}
-            } else {
-                try { window.sessionStorage.removeItem("local_admin_verified"); } catch (_) {}
             }
 
-            const userProfile = {
+            const adminProfile = {
                 id: authUser.id,
                 name: displayName,
                 username: username,
                 email: email,
                 status: "approved",
-                role: isAllowedAdmin ? "admin" : "user"
+                role: "admin"
             };
-            safeSession.setItem("current_user", JSON.stringify(userProfile));
-            window.location.replace(isAllowedAdmin ? "management.html" : "index.html");
+            safeSession.setItem("current_user", JSON.stringify(adminProfile));
+            window.location.replace("management.html");
         }
 
         // Handle Google OAuth redirect callback ONLY (never auto-login on normal page visit)
@@ -430,8 +376,7 @@
 
                 const sess = await SupabaseSync.getAdminSession();
                 if (sess && sess.authenticated && sess.user) {
-                    showStatus("Verified! Redirecting...", "success");
-                    saveAdminSessionAndRedirect(sess.user);
+                    await saveAdminSessionAndRedirect(sess.user);
                 }
             } catch (_) {}
         })();
@@ -534,121 +479,6 @@
                 googleBtn.disabled = false;
                 googleBtn.innerHTML = origHtml;
                 generateCaptcha();
-            }
-        });
-
-        // Auth Mode Tabs (Sign In vs Register Admin)
-        const tabSignIn = document.getElementById("tab-btn-signin");
-        const tabRegister = document.getElementById("tab-btn-register");
-        const panelSignIn = document.getElementById("admin-signin-panel");
-        const panelRegister = document.getElementById("admin-register-panel");
-
-        function switchAuthTab(mode) {
-            clearStatus();
-            const isReg = mode === "register";
-            tabSignIn.classList.toggle("active", !isReg);
-            tabRegister.classList.toggle("active", isReg);
-            tabSignIn.setAttribute("aria-selected", String(!isReg));
-            tabRegister.setAttribute("aria-selected", String(isReg));
-            panelSignIn.style.display = isReg ? "none" : "block";
-            panelRegister.style.display = isReg ? "block" : "none";
-        }
-        tabSignIn.addEventListener("click", () => switchAuthTab("signin"));
-        tabRegister.addEventListener("click", () => switchAuthTab("register"));
-
-        // Register Admin Form
-        const registerForm = document.getElementById("admin-register-form");
-        const registerBtn = document.getElementById("admin-register-btn");
-
-        registerForm.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            clearStatus();
-
-            const rl = SecurityUtils.checkRateLimit("admin_register", 5, 300000);
-            if (!rl.allowed) {
-                showStatus(`Too many registration attempts. Please wait ${rl.retryAfterSec}s before trying again.`);
-                return;
-            }
-
-            if (!validateHumanAndCaptcha()) return;
-
-            const name = SecurityUtils.sanitizeText(document.getElementById("reg-name").value, 80);
-            const username = SecurityUtils.sanitizeText(document.getElementById("reg-username").value, 50).replace(/\s+/g, "");
-            const email = SecurityUtils.sanitizeText(document.getElementById("reg-email").value, 120);
-            const password = document.getElementById("reg-password").value;
-            const confirmPassword = document.getElementById("reg-confirm-password").value;
-
-            if (!username || username.length < 3) {
-                showStatus("Admin username must be at least 3 characters.");
-                return;
-            }
-            if (!email.includes("@")) {
-                showStatus("Please enter a valid Google Mail or Email ID.");
-                return;
-            }
-            if (password.length < 6) {
-                showStatus("Password must be at least 6 characters.");
-                return;
-            }
-            if (password !== confirmPassword) {
-                showStatus("Passwords do not match.");
-                return;
-            }
-
-            registerBtn.disabled = true;
-            registerBtn.textContent = "Registering Admin...";
-
-            try {
-                // Prevent public hijack once an admin already exists in Supabase auth.users
-                const alreadyExists = await SupabaseSync.hasRegisteredAdmin();
-                if (alreadyExists) {
-                    showStatus("An admin account is already registered. Please sign in with your registered Mail ID or Username.");
-                    switchAuthTab("signin");
-                    generateCaptcha();
-                    return;
-                }
-
-                const data = await SupabaseSync.registerAdmin({ email, password, username, name });
-
-                // Cache username -> email and save hashed admin record locally
-                try {
-                    const map = JSON.parse(localStorage.getItem("admin_username_map") || "{}");
-                    map[username.toLowerCase()] = email;
-                    localStorage.setItem("admin_username_map", JSON.stringify(map));
-
-                    const { salt, hash } = await SecurityUtils.hashPassword(password);
-                    const users = JSON.parse(localStorage.getItem("users_db") || "[]");
-                    const filtered = Array.isArray(users) ? users.filter(u => u && u.username !== username && u.email !== email) : [];
-                    filtered.push({
-                        id: (data && data.user && data.user.id) || `admin_${Date.now()}`,
-                        name,
-                        username,
-                        email,
-                        passwordHash: hash,
-                        passwordSalt: salt,
-                        status: "approved",
-                        role: "admin"
-                    });
-                    localStorage.setItem("users_db", JSON.stringify(filtered));
-                } catch (_) {}
-
-                if (data && data.session && data.user) {
-                    showStatus("Admin account registered! Redirecting to Management Panel...", "success");
-                    saveAdminSessionAndRedirect(data.user);
-                    return;
-                }
-
-                showStatus("Admin registered! Please check your email inbox to confirm your Mail ID, then sign in with your username or email.", "success");
-                registerForm.reset();
-                switchAuthTab("signin");
-                document.getElementById("signin-identifier").value = username;
-                generateCaptcha();
-            } catch (err) {
-                showStatus(err && err.message ? err.message : "Failed to register admin account.");
-                generateCaptcha();
-            } finally {
-                registerBtn.disabled = false;
-                registerBtn.textContent = "Register Admin Account";
             }
         });
 

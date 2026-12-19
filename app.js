@@ -1630,12 +1630,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const btnAdminToggleMobile = document.getElementById("btn-admin-toggle-mobile");
         const btnAdminClear = null; // Removed — Clear Catalog now lives in management.html
 
-        const btnUserAccessOpen = document.getElementById("btn-user-access-open");
-        const btnUserAccessOpenMobile = document.getElementById("btn-user-access-open-mobile");
-        const btnUserChatOpen = document.getElementById("btn-user-chat-open");
-        const btnUserChatOpenMobile = document.getElementById("btn-user-chat-open-mobile");
-        const dropdownAdminChat = document.getElementById("dropdown-btn-admin-chat");
-
         if (currentUser) {
             const username = currentUser.username;
             const isAllowedAdminEmail =
@@ -1643,65 +1637,51 @@ document.addEventListener("DOMContentLoaded", () => {
                 typeof SupabaseSync.isAdminEmail === "function" &&
                 SupabaseSync.isAdminEmail(currentUser.email);
             const isAdmin = currentUser.role === "admin" && isAllowedAdminEmail;
-            const isApprovedUser = !isAdmin && currentUser.status === "approved";
-            
-            // Desktop Navbar
-            if (btnNavSignin) btnNavSignin.style.display = "none";
-            if (btnNavSignup) btnNavSignup.style.display = "none";
-            if (btnUserAccessOpen) btnUserAccessOpen.style.display = "none";
-            userMenuContainer.style.display = "inline-block";
-            userDisplayName.textContent = currentUser.name || username;
-            if (btnUserChatOpen) btnUserChatOpen.style.display = isApprovedUser ? "inline-block" : "none";
-            if (dropdownAdminChat) dropdownAdminChat.style.display = isApprovedUser ? "block" : "none";
-            
-            // Mobile Drawer
-            if (btnNavSigninMobile) btnNavSigninMobile.style.display = "none";
-            if (btnNavSignupMobile) btnNavSignupMobile.style.display = "none";
-            if (btnUserAccessOpenMobile) btnUserAccessOpenMobile.style.display = "none";
-            mobileUserInfo.style.display = "block";
-            mobileUserDisplayName.textContent = currentUser.name || username;
-            if (btnUserChatOpenMobile) btnUserChatOpenMobile.style.display = isApprovedUser ? "block" : "none";
-            
-            // Upload button privileges (Admin ONLY!)
-            if (isAdmin) {
+
+            if (!isAdmin) {
+                // Only the 2 authorized admin accounts may stay logged in
+                currentUser = null;
+                safeSession.removeItem("current_user");
+                safeSession.removeItem("local_admin_verified");
+                safeStorage.removeItem("current_user");
+                if (typeof SupabaseSync !== "undefined" && typeof SupabaseSync.signOutAdmin === "function") {
+                    SupabaseSync.signOutAdmin();
+                }
+            } else {
+                // Desktop Navbar (Admin)
+                if (btnNavSignin) btnNavSignin.style.display = "none";
+                if (btnNavSignup) btnNavSignup.style.display = "none";
+                userMenuContainer.style.display = "inline-block";
+                userDisplayName.textContent = currentUser.name || username;
+
+                // Mobile Drawer (Admin)
+                if (btnNavSigninMobile) btnNavSigninMobile.style.display = "none";
+                if (btnNavSignupMobile) btnNavSignupMobile.style.display = "none";
+                mobileUserInfo.style.display = "block";
+                mobileUserDisplayName.textContent = currentUser.name || username;
+
                 if (btnUploadToggle) btnUploadToggle.style.display = "inline-block";
                 if (btnUploadToggleMobile) btnUploadToggleMobile.style.display = "block";
-            } else {
-                if (btnUploadToggle) btnUploadToggle.style.display = "none";
-                if (btnUploadToggleMobile) btnUploadToggleMobile.style.display = "none";
-            }
-            
-            // Management panel trigger (Admin ONLY!)
-            if (isAdmin) {
                 if (btnAdminToggle) btnAdminToggle.style.display = "inline-block";
                 if (btnAdminToggleMobile) btnAdminToggleMobile.style.display = "block";
-            } else {
-                if (btnAdminToggle) btnAdminToggle.style.display = "none";
-                if (btnAdminToggleMobile) btnAdminToggleMobile.style.display = "none";
+                return;
             }
-
-            // Management panel and upload page are now dedicated pages — no in-page tab bars needed
-        } else {
-            // Guest mode - hide all member controls
-            if (btnNavSignin) btnNavSignin.style.display = "inline-block";
-            if (btnNavSignup) btnNavSignup.style.display = "inline-block";
-            if (btnUserAccessOpen) btnUserAccessOpen.style.display = "inline-block";
-            if (btnUserChatOpen) btnUserChatOpen.style.display = "none";
-            if (dropdownAdminChat) dropdownAdminChat.style.display = "none";
-            userMenuContainer.style.display = "none";
-            
-            if (btnNavSigninMobile) btnNavSigninMobile.style.display = "block";
-            if (btnNavSignupMobile) btnNavSignupMobile.style.display = "block";
-            if (btnUserAccessOpenMobile) btnUserAccessOpenMobile.style.display = "flex";
-            if (btnUserChatOpenMobile) btnUserChatOpenMobile.style.display = "none";
-            mobileUserInfo.style.display = "none";
-            
-            if (btnUploadToggle) btnUploadToggle.style.display = "none";
-            if (btnUploadToggleMobile) btnUploadToggleMobile.style.display = "none";
-            if (btnAdminToggle) btnAdminToggle.style.display = "none";
-            if (btnAdminToggleMobile) btnAdminToggleMobile.style.display = "none";
-            if (btnAdminClear) btnAdminClear.style.display = "none";
         }
+
+        // Guest mode - hide all admin controls
+        if (btnNavSignin) btnNavSignin.style.display = "inline-block";
+        if (btnNavSignup) btnNavSignup.style.display = "inline-block";
+        userMenuContainer.style.display = "none";
+
+        if (btnNavSigninMobile) btnNavSigninMobile.style.display = "block";
+        if (btnNavSignupMobile) btnNavSignupMobile.style.display = "block";
+        mobileUserInfo.style.display = "none";
+
+        if (btnUploadToggle) btnUploadToggle.style.display = "none";
+        if (btnUploadToggleMobile) btnUploadToggleMobile.style.display = "none";
+        if (btnAdminToggle) btnAdminToggle.style.display = "none";
+        if (btnAdminToggleMobile) btnAdminToggleMobile.style.display = "none";
+        if (btnAdminClear) btnAdminClear.style.display = "none";
     }
 
     // Initial Auth State sync
@@ -2092,251 +2072,22 @@ document.addEventListener("DOMContentLoaded", () => {
         if (target) openMovieDetails(target);
     };
 
-    // -------------------------------------------------------------
-    // USER LOGIN REQUEST & APPROVED DIRECT ADMIN CHAT ONLY
-    // -------------------------------------------------------------
-    const userAccessModal = document.getElementById("user-access-modal");
-    const userAccessClose = document.getElementById("user-access-close");
-    const uaTabLogin = document.getElementById("ua-tab-login");
-    const uaTabRequest = document.getElementById("ua-tab-request");
-    const uaLoginForm = document.getElementById("ua-login-form");
-    const uaRequestForm = document.getElementById("ua-request-form");
-    const uaStatusBanner = document.getElementById("ua-status-banner");
-
-    function showUaStatus(msg, isSuccess = false) {
-        if (!uaStatusBanner) return;
-        uaStatusBanner.textContent = msg;
-        uaStatusBanner.style.display = "block";
-        uaStatusBanner.style.background = isSuccess ? "rgba(10,255,235,0.12)" : "rgba(255,68,102,0.14)";
-        uaStatusBanner.style.border = isSuccess ? "1px solid rgba(10,255,235,0.4)" : "1px solid rgba(255,68,102,0.4)";
-        uaStatusBanner.style.color = isSuccess ? "var(--accent-cyan)" : "#ff8fa3";
-    }
-
-    function switchUaTab(mode) {
-        if (!uaLoginForm || !uaRequestForm) return;
-        const isReq = mode === "request";
-        if (uaStatusBanner) uaStatusBanner.style.display = "none";
-        uaLoginForm.style.display = isReq ? "none" : "block";
-        uaRequestForm.style.display = isReq ? "block" : "none";
-        uaTabLogin.style.background = isReq ? "transparent" : "rgba(10,255,235,0.14)";
-        uaTabLogin.style.color = isReq ? "var(--text-muted)" : "var(--accent-cyan)";
-        uaTabLogin.style.borderColor = isReq ? "transparent" : "rgba(10,255,235,0.35)";
-        uaTabRequest.style.background = isReq ? "rgba(10,255,235,0.14)" : "transparent";
-        uaTabRequest.style.color = isReq ? "var(--accent-cyan)" : "var(--text-muted)";
-        uaTabRequest.style.borderColor = isReq ? "rgba(10,255,235,0.35)" : "transparent";
-    }
-
-    function openUserAccessModal(e) {
-        if (e) e.preventDefault();
-        if (!userAccessModal) return;
-        if (mobileDrawer) mobileDrawer.classList.remove("open");
-        if (drawerOverlay) drawerOverlay.classList.remove("open");
-        switchUaTab("login");
-        userAccessModal.style.display = "flex";
-    }
-
-    [document.getElementById("btn-user-access-open"), document.getElementById("btn-user-access-open-mobile")].forEach(el => {
-        if (el) el.addEventListener("click", openUserAccessModal);
-    });
-    if (userAccessClose && userAccessModal) {
-        userAccessClose.addEventListener("click", () => { userAccessModal.style.display = "none"; });
-    }
-    if (uaTabLogin) uaTabLogin.addEventListener("click", () => switchUaTab("login"));
-    if (uaTabRequest) uaTabRequest.addEventListener("click", () => switchUaTab("request"));
-
-    if (uaRequestForm) {
-        uaRequestForm.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            if (typeof SupabaseSync === "undefined" || typeof SecurityUtils === "undefined") return;
-            const fullName = SecurityUtils.sanitizeText(document.getElementById("ua-req-name").value, 80);
-            const username = SecurityUtils.sanitizeText(document.getElementById("ua-req-username").value, 40).replace(/\s+/g, "").toLowerCase();
-            const email = SecurityUtils.sanitizeText(document.getElementById("ua-req-email").value, 120);
-            const password = document.getElementById("ua-req-pw").value;
-            const note = SecurityUtils.sanitizeText(document.getElementById("ua-req-note").value, 200);
-            const btn = document.getElementById("ua-req-btn");
-
-            if (!username || username.length < 3) {
-                showUaStatus("Username must be at least 3 characters.");
-                return;
-            }
-            btn.disabled = true;
-            btn.textContent = "Sending Request...";
-            try {
-                const { salt, hash } = await SecurityUtils.hashPassword(password);
-                await SupabaseSync.submitUserAccessRequest({
-                    username,
-                    fullName,
-                    email,
-                    passwordHash: hash,
-                    passwordSalt: salt,
-                    note
-                });
-                showUaStatus("Login request sent to Admin! You can log in for Direct Admin Chat once accepted.", true);
-                uaRequestForm.reset();
-            } catch (err) {
-                showUaStatus(err && err.message ? err.message : "Failed to submit login request.");
-            } finally {
-                btn.disabled = false;
-                btn.textContent = "Send Login Request to Admin";
-            }
-        });
-    }
-
-    // Direct Admin Chat Modal (Approved Users ONLY)
-    const userChatModal = document.getElementById("user-direct-chat-modal");
-    const userChatClose = document.getElementById("user-chat-close");
-    const userChatMessages = document.getElementById("user-chat-messages");
-    const userChatForm = document.getElementById("user-chat-form");
-    const userChatInput = document.getElementById("user-chat-input");
-    let userChatTimer = null;
-
-    async function refreshUserDirectChat() {
-        if (!userChatMessages || !currentUser || currentUser.role !== "user" || currentUser.status !== "approved") return;
-        if (typeof SupabaseSync === "undefined") return;
-        const rows = await SupabaseSync.loadDirectMessages(currentUser.username);
-        if (!rows.length) {
-            userChatMessages.innerHTML = '<div style="text-align:center; color:var(--text-muted); font-size:0.84rem; margin:auto;">No messages yet. Say hello to the Admin!</div>';
-            return;
-        }
-        userChatMessages.innerHTML = rows.map(m => {
-            const isMine = m.sender_role === "user";
-            const align = isMine ? "flex-end" : "flex-start";
-            const bg = isMine ? "rgba(10,255,235,0.16)" : "rgba(255,255,255,0.08)";
-            const border = isMine ? "rgba(10,255,235,0.38)" : "rgba(255,255,255,0.14)";
-            const label = isMine ? "You" : "Admin";
-            const safeText = typeof SecurityUtils !== "undefined" ? SecurityUtils.escapeHTML(m.message_text) : m.message_text;
-            return `<div style="align-self:${align}; max-width:82%; padding:9px 12px; border-radius:10px; background:${bg}; border:1px solid ${border};">
-                <div style="font-size:0.7rem; color:var(--accent-cyan); font-weight:700; margin-bottom:3px;">${label}</div>
-                <div style="font-size:0.86rem; color:#fff; word-break:break-word;">${safeText}</div>
-            </div>`;
-        }).join("");
-        userChatMessages.scrollTop = userChatMessages.scrollHeight;
-    }
-
-    function openUserDirectChat(e) {
-        if (e) e.preventDefault();
-        if (!currentUser || currentUser.role !== "user" || currentUser.status !== "approved") {
-            openUserAccessModal();
-            return;
-        }
-        if (!userChatModal) return;
-        if (mobileDrawer) mobileDrawer.classList.remove("open");
-        if (drawerOverlay) drawerOverlay.classList.remove("open");
-        userChatModal.style.display = "flex";
-        refreshUserDirectChat();
-        if (userChatTimer) clearInterval(userChatTimer);
-        userChatTimer = setInterval(refreshUserDirectChat, 5000);
-    }
-
-    [
-        document.getElementById("btn-user-chat-open"),
-        document.getElementById("btn-user-chat-open-mobile"),
-        document.getElementById("dropdown-btn-admin-chat")
-    ].forEach(el => {
-        if (el) el.addEventListener("click", openUserDirectChat);
-    });
-
-    if (userChatClose && userChatModal) {
-        userChatClose.addEventListener("click", () => {
-            userChatModal.style.display = "none";
-            if (userChatTimer) { clearInterval(userChatTimer); userChatTimer = null; }
-        });
-    }
-
-    if (userChatForm) {
-        userChatForm.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            if (!currentUser || currentUser.role !== "user" || currentUser.status !== "approved") return;
-            const text = (userChatInput.value || "").trim();
-            if (!text) return;
-            userChatInput.value = "";
-            try {
-                await SupabaseSync.sendDirectMessage({
-                    userUsername: currentUser.username,
-                    senderRole: "user",
-                    senderName: currentUser.name || currentUser.username,
-                    messageText: text
-                });
-                await refreshUserDirectChat();
-            } catch (err) {
-                alert("Could not send message. Please try again.");
-            }
-        });
-    }
-
-    if (uaLoginForm) {
-        uaLoginForm.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            if (typeof SupabaseSync === "undefined" || typeof SecurityUtils === "undefined") return;
-            const identifier = SecurityUtils.sanitizeText(document.getElementById("ua-login-id").value, 120);
-            const password = document.getElementById("ua-login-pw").value;
-            const btn = document.getElementById("ua-login-btn");
-
-            btn.disabled = true;
-            btn.textContent = "Checking Approval...";
-            try {
-                const req = await SupabaseSync.getUserAccessRequest(identifier);
-                if (!req) {
-                    showUaStatus("No account found. Please submit a Request Access form first for Admin approval.");
-                    return;
-                }
-                if (req.status === "pending") {
-                    showUaStatus("Your login request is still pending. Please wait for the Admin to accept your request.");
-                    return;
-                }
-                if (req.status === "rejected") {
-                    showUaStatus("Your login request was rejected by the Admin.");
-                    return;
-                }
-                const valid = await SecurityUtils.verifyPassword(password, req.password_salt, req.password_hash);
-                if (!valid) {
-                    showUaStatus("Invalid username/email or password.");
-                    return;
-                }
-
-                // Approved user gets ONLY Direct Admin Chat (never upload or management!)
-                currentUser = {
-                    name: req.full_name || req.username,
-                    username: req.username,
-                    email: req.email,
-                    status: "approved",
-                    role: "user"
-                };
-                safeSession.setItem("current_user", JSON.stringify(currentUser));
-                updateAuthUI();
-                userAccessModal.style.display = "none";
-                openUserDirectChat();
-            } catch (err) {
-                showUaStatus("Unable to verify login right now.");
-            } finally {
-                btn.disabled = false;
-                btn.textContent = "Log In (Approved Users)";
-            }
-        });
-    }
-
-    const uaGoogleBtn = document.getElementById("ua-google-btn");
-    if (uaGoogleBtn) {
-        uaGoogleBtn.addEventListener("click", async () => {
-            if (typeof SupabaseSync === "undefined") return;
-            uaGoogleBtn.disabled = true;
-            try {
-                await SupabaseSync.signInWithGoogle(window.location.origin + window.location.pathname);
-            } catch (err) {
-                showUaStatus(err && err.message ? err.message : "Google sign-in failed.");
-                uaGoogleBtn.disabled = false;
-            }
-        });
-    }
-
-    // Sync Google OAuth session on index.html load (non-admin emails get User + Chat + Profile ONLY)
-    (async function syncSupabaseOAuthOnHome() {
+    // Sync Supabase Admin session on index.html load (only the 2 authorized admin emails allowed)
+    (async function syncSupabaseAdminOnHome() {
         if (typeof SupabaseSync === "undefined" || typeof SupabaseSync.getAdminSession !== "function") return;
         try {
             const sess = await SupabaseSync.getAdminSession();
             if (sess && sess.authenticated && sess.user) {
+                if (!sess.isAdmin) {
+                    currentUser = null;
+                    safeSession.removeItem("current_user");
+                    safeSession.removeItem("local_admin_verified");
+                    await SupabaseSync.signOutAdmin();
+                    updateAuthUI();
+                    return;
+                }
                 const email = sess.user.email || "";
-                const uname = email.includes("@") ? email.split("@")[0] : (sess.user.id || "user");
+                const uname = email.includes("@") ? email.split("@")[0] : (sess.user.id || "admin");
                 const dname = (sess.user.user_metadata && (sess.user.user_metadata.full_name || sess.user.user_metadata.name)) || uname;
                 currentUser = {
                     id: sess.user.id,
@@ -2344,7 +2095,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     username: uname,
                     email: email,
                     status: "approved",
-                    role: sess.isAdmin ? "admin" : "user"
+                    role: "admin"
                 };
                 safeSession.setItem("current_user", JSON.stringify(currentUser));
                 updateAuthUI();
